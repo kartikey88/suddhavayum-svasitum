@@ -136,6 +136,17 @@ test("household setup saves to localStorage, generates fallback plan on /today, 
   await page.goto("/setup");
   await waitForHydration(page);
 
+  // No saved profile: only Save household profile is visible
+  await expect(
+    page.getByRole("button", { name: "Save household profile" }),
+  ).toBeVisible();
+  await expect(
+    page.getByRole("button", { name: "Delete my data" }),
+  ).toHaveCount(0);
+  await expect(
+    page.getByRole("link", { name: "Go to Today's air quality" }),
+  ).toHaveCount(0);
+
   await page.getByLabel("City").fill("Bengaluru");
   await page.getByRole("button", { name: "Find city" }).click();
 
@@ -148,14 +159,29 @@ test("household setup saves to localStorage, generates fallback plan on /today, 
   await page.getByRole("button", { name: "Save household profile" }).click();
 
   await expect(page.getByText("Household profile saved")).toBeVisible();
+  await expect(
+    page.getByRole("button", { name: "Delete my data" }),
+  ).toBeVisible();
+  await expect(
+    page.getByRole("button", { name: "Save household profile" }),
+  ).toHaveCount(0);
 
-  // Reload to confirm localStorage persistence
+  // Reload to confirm localStorage persistence and single Delete action
   await page.reload();
   await waitForHydration(page);
   await expect(page.getByText("Saved household profile loaded")).toBeVisible();
+  await expect(
+    page.getByRole("button", { name: "Delete my data" }),
+  ).toBeVisible();
+  await expect(
+    page.getByRole("button", { name: "Save household profile" }),
+  ).toHaveCount(0);
 
-  // Navigate to /today and generate the daily plan
-  await page.getByRole("link", { name: "Go to Today's air quality" }).click();
+  // Navigate to /today via primary nav and generate the daily plan
+  await page
+    .getByRole("navigation", { name: "Primary" })
+    .getByRole("link", { name: "Today" })
+    .click();
   await expect(
     page.getByRole("heading", {
       level: 2,
@@ -202,11 +228,21 @@ test("household setup saves to localStorage, generates fallback plan on /today, 
     page.getByText(/Reason: Bengaluru is in a moderate US AQI range/),
   ).toBeVisible();
 
-  // Return to /setup and delete all app-owned data
+  // Return to /setup and delete all app-owned data with confirmation
   await page.getByRole("link", { name: "Edit household" }).click();
   await waitForHydration(page);
   await page.getByRole("button", { name: "Delete my data" }).click();
+  await expect(
+    page.getByRole("button", { name: "Confirm delete" }),
+  ).toBeVisible();
+  await page.getByRole("button", { name: "Confirm delete" }).click();
   await expect(page.getByText("Application data deleted")).toBeVisible();
+  await expect(
+    page.getByRole("button", { name: "Save household profile" }),
+  ).toBeVisible();
+  await expect(
+    page.getByRole("button", { name: "Delete my data" }),
+  ).toHaveCount(0);
 
   const storedProfile = await page.evaluate(() =>
     window.localStorage.getItem("suddhavayum.profile.v1"),
@@ -326,4 +362,93 @@ test("daily plan shows missing hourly forecast warning and handles legacy respon
   await expect(
     page.getByRole("heading", { level: 3, name: "Today's Precautions" }),
   ).toHaveCount(0);
+});
+
+test("setup city search handles disambiguation without false errors, preserves coordinates/timezone, and reports failed searches", async ({
+  page,
+}) => {
+  let failLookup = false;
+
+  await page.route("**/api/geocode*", async (route) => {
+    if (failLookup) {
+      await route.fulfill({
+        status: 502,
+        contentType: "application/json",
+        body: JSON.stringify({
+          error:
+            "Location lookup is temporarily unavailable. Please try again later.",
+        }),
+      });
+      return;
+    }
+
+    await route.fulfill({
+      status: 200,
+      contentType: "application/json",
+      body: JSON.stringify({
+        locations: [
+          {
+            id: 1273294,
+            name: "Delhi",
+            admin1: "Delhi",
+            country: "India",
+            latitude: 28.65,
+            longitude: 77.23,
+            timezone: "Asia/Kolkata",
+          },
+          {
+            id: 5114824,
+            name: "Delhi",
+            admin1: "New York",
+            country: "United States",
+            latitude: 42.27,
+            longitude: -74.91,
+            timezone: "America/New_York",
+          },
+        ],
+      }),
+    });
+  });
+
+  // Corrupted/incomplete localStorage profile should NOT show Delete my data
+  await page.addInitScript(() => {
+    window.localStorage.setItem(
+      "suddhavayum.profile.v1",
+      JSON.stringify({ version: 1, city: { name: "Incomplete" } }),
+    );
+  });
+
+  await page.goto("/setup");
+  await waitForHydration(page);
+  await expect(
+    page.getByRole("button", { name: "Save household profile" }),
+  ).toBeVisible();
+  await expect(
+    page.getByRole("button", { name: "Delete my data" }),
+  ).toHaveCount(0);
+
+  await page.getByLabel("City").fill("Delhi");
+  await page.getByRole("button", { name: "Find city" }).click();
+
+  await expect(page.getByText(/Top matching cities \(2\)/)).toBeVisible();
+  await page.getByRole("button", { name: /Delhi.*Delhi, India/i }).click();
+
+  // Selecting a result preserves coordinates/timezone and does not show false "No matching cities found"
+  await expect(
+    page.getByText("Selected city: Delhi, Delhi, India"),
+  ).toBeVisible();
+  await expect(
+    page.getByText(/Coordinates: 28\.65°, 77\.23° · Asia\/Kolkata/),
+  ).toBeVisible();
+  await page.getByLabel("Household size").focus();
+  await expect(page.getByText(/No matching cities found/)).toHaveCount(0);
+  await expect(
+    page.getByText("Selected city: Delhi, Delhi, India"),
+  ).toBeVisible();
+
+  // Genuine failed search shows error
+  failLookup = true;
+  await page.getByLabel("City").fill("Mumbai");
+  await page.getByRole("button", { name: "Find city" }).click();
+  await expect(page.getByText("City lookup failed")).toBeVisible();
 });

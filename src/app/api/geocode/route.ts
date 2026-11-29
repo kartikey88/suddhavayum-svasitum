@@ -23,8 +23,10 @@ export async function GET(request: Request) {
   }
 
   const { searchParams } = new URL(request.url);
+  const countryParam = searchParams.get("country");
   const parsed = GeocodeQuerySchema.safeParse({
     q: searchParams.get("q") ?? "",
+    ...(countryParam ? { country: countryParam } : {}),
   });
 
   if (!parsed.success) {
@@ -37,7 +39,11 @@ export async function GET(request: Request) {
   }
 
   try {
-    const locations = await fetchGeocodingLocations(parsed.data.q);
+    const locations = await fetchGeocodingLocations(
+      parsed.data.q,
+      fetch,
+      parsed.data.country,
+    );
     return NextResponse.json(
       { locations },
       { headers: { "Cache-Control": "no-store" } },

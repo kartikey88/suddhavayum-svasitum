@@ -1,7 +1,13 @@
 "use client";
 
-import { useMemo, useState, useSyncExternalStore, type FormEvent } from "react";
-import { ButtonLink } from "@/components/button-link";
+import {
+  useMemo,
+  useRef,
+  useState,
+  useSyncExternalStore,
+  type FormEvent,
+  type KeyboardEvent,
+} from "react";
 import { Card } from "@/components/card";
 import { StatusMessage } from "@/components/status-message";
 import {
@@ -26,7 +32,6 @@ import {
   type OutdoorActivity,
   type VentilationHabit,
 } from "@/lib/household-profile";
-import { ROUTES } from "@/lib/site";
 import { STORAGE_KEYS } from "@/lib/storage";
 
 type GeocodeApiResponse = {
@@ -49,6 +54,18 @@ function getClientProfileRaw(): string | null {
 
 function getServerProfileRaw(): undefined {
   return undefined;
+}
+
+function getPreferredCountryHint(): string | undefined {
+  if (typeof navigator === "undefined" || !navigator.language) {
+    return undefined;
+  }
+  const match = navigator.language.match(/[-_]([A-Za-z]{2})$/);
+  return match?.[1]?.toUpperCase();
+}
+
+function formatRegionAndCountry(location: GeocodingLocation): string {
+  return [location.admin1, location.country].filter(Boolean).join(", ");
 }
 
 export function HouseholdSetupForm() {
@@ -80,6 +97,11 @@ function HouseholdSetupFormFields({
 }: {
   initialProfile: HouseholdProfile | null;
 }) {
+  const [hasSavedProfile, setHasSavedProfile] = useState(
+    initialProfile !== null,
+  );
+  const [confirmingDelete, setConfirmingDelete] = useState(false);
+
   const [cityQuery, setCityQuery] = useState(
     initialProfile ? formatLocationLabel(initialProfile.city) : "",
   );
@@ -89,6 +111,9 @@ function HouseholdSetupFormFields({
   );
   const [searchingCity, setSearchingCity] = useState(false);
   const [citySearched, setCitySearched] = useState(false);
+
+  const searchRequestIdRef = useRef(0);
+  const searchAbortRef = useRef<AbortController | null>(null);
 
   const [householdSize, setHouseholdSize] = useState(
     initialProfile ? String(initialProfile.householdSize) : "2",
@@ -121,14 +146,30 @@ function HouseholdSetupFormFields({
       ? {
           variant: "info",
           title: "Saved household profile loaded",
-          message: "You can update your preferences below or delete your data.",
+          message:
+            "Your household profile is stored in this browser. Delete your data below if you want to start over.",
         }
       : null,
   );
 
+  function handleSelectCity(location: GeocodingLocation) {
+    searchRequestIdRef.current += 1;
+    searchAbortRef.current?.abort();
+    searchAbortRef.current = null;
+
+    setSelectedCity(location);
+    setCityQuery(formatLocationLabel(location));
+    setCityResults([]);
+    setCitySearched(false);
+    setSearchingCity(false);
+    setStatus(null);
+  }
+
   async function handleCitySearch() {
     const trimmed = cityQuery.trim();
     if (trimmed.length < 2) {
+      setCityResults([]);
+      setCitySearched(false);
       setStatus({
         variant: "error",
         title: "City name required",
@@ -137,17 +178,38 @@ function HouseholdSetupFormFields({
       return;
     }
 
+    const requestId = searchRequestIdRef.current + 1;
+    searchRequestIdRef.current = requestId;
+    searchAbortRef.current?.abort();
+    const controller = new AbortController();
+    searchAbortRef.current = controller;
+
     setSearchingCity(true);
-    setCitySearched(true);
+    setCitySearched(false);
     setCityResults([]);
     setStatus(null);
 
     try {
       const params = new URLSearchParams({ q: trimmed });
-      const response = await fetch(`/api/geocode?${params.toString()}`);
+      const countryHint = getPreferredCountryHint();
+      if (countryHint) {
+        params.set("country", countryHint);
+      }
+
+      const response = await fetch(`/api/geocode?${params.toString()}`, {
+        signal: controller.signal,
+      });
       const data = (await response.json()) as GeocodeApiResponse;
 
+      if (
+        controller.signal.aborted ||
+        requestId !== searchRequestIdRef.current
+      ) {
+        return;
+      }
+
       if (!response.ok) {
+        setCitySearched(false);
         setStatus({
           variant: "error",
           title: "City lookup failed",
@@ -158,29 +220,50 @@ function HouseholdSetupFormFields({
 
       const results = data.locations ?? [];
       setCityResults(results);
+      setCitySearched(true);
 
       if (results.length === 1 && results[0]) {
-        setSelectedCity(results[0]);
+        handleSelectCity(results[0]);
       } else if (results.length === 0) {
         setStatus({
           variant: "info",
           title: "No matching cities found",
-          message: "Try a broader city name or check spelling.",
+          message: "Try a broader city name or include the country.",
         });
       }
     } catch {
+      if (
+        controller.signal.aborted ||
+        requestId !== searchRequestIdRef.current
+      ) {
+        return;
+      }
+      setCitySearched(false);
       setStatus({
         variant: "error",
         title: "Network error",
         message: "Unable to search for cities. Please try again.",
       });
     } finally {
-      setSearchingCity(false);
+      if (requestId === searchRequestIdRef.current) {
+        setSearchingCity(false);
+      }
+    }
+  }
+
+  function handleCityInputKeyDown(event: KeyboardEvent<HTMLInputElement>) {
+    if (event.key === "Enter") {
+      event.preventDefault();
+      void handleCitySearch();
     }
   }
 
   function handleSubmit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
+
+    if (hasSavedProfile) {
+      return;
+    }
 
     if (!selectedCity) {
       setStatus({
@@ -225,20 +308,29 @@ function HouseholdSetupFormFields({
       return;
     }
 
+    setHasSavedProfile(true);
+    setConfirmingDelete(false);
     setStatus({
       variant: "success",
       title: "Household profile saved",
       message:
-        "Stored locally in this browser. Open Today to view air quality and generate your personalized daily plan.",
+        "Stored locally in this browser. Open Today from the navigation bar to view air quality and your personalized daily plan.",
     });
   }
 
-  function handleDeleteData() {
+  function handleConfirmDeleteData() {
+    searchRequestIdRef.current += 1;
+    searchAbortRef.current?.abort();
+    searchAbortRef.current = null;
+
     deleteAllAppOwnedData();
+    setHasSavedProfile(false);
+    setConfirmingDelete(false);
     setCityQuery("");
     setCityResults([]);
     setSelectedCity(null);
     setCitySearched(false);
+    setSearchingCity(false);
     setHouseholdSize("2");
     setHasChildren(false);
     setHasElderly(false);
@@ -265,66 +357,88 @@ function HouseholdSetupFormFields({
       <Card>
         <form onSubmit={handleSubmit} className="space-y-6">
           <div className="space-y-3">
-            <label
-              htmlFor="setup-city-search"
-              className="block text-sm font-semibold text-foreground"
-            >
-              City
-            </label>
-            <p className="text-xs text-muted-foreground">
-              Search via Open-Meteo Geocoding and select your city.
-            </p>
-            <div className="flex flex-col gap-3 sm:flex-row">
+            <div>
+              <label
+                htmlFor="setup-city-search"
+                className="block text-sm font-semibold text-foreground"
+              >
+                City
+              </label>
+              <p className="mt-1 text-xs text-muted-foreground">
+                Search via Open-Meteo Geocoding and select your city.
+              </p>
+            </div>
+            <div className="flex flex-col gap-2.5 sm:flex-row">
               <input
                 id="setup-city-search"
                 type="text"
                 value={cityQuery}
-                onChange={(event) => setCityQuery(event.target.value)}
+                onChange={(event) => {
+                  const nextValue = event.target.value;
+                  setCityQuery(nextValue);
+                  setCityResults([]);
+                  setCitySearched(false);
+                  if (status?.title === "No matching cities found") {
+                    setStatus(null);
+                  }
+                }}
+                onKeyDown={handleCityInputKeyDown}
                 placeholder="e.g., Bengaluru, Delhi, Pune"
                 autoComplete="off"
-                className="min-w-0 flex-1 rounded-md border border-border bg-background px-3 py-2 text-sm text-foreground placeholder:text-muted-foreground"
+                className="min-w-0 flex-1 rounded-md border border-border bg-background px-3.5 py-2.5 text-sm text-foreground placeholder:text-muted-foreground"
               />
               <button
                 type="button"
                 onClick={() => void handleCitySearch()}
                 disabled={searchingCity}
-                className="inline-flex items-center justify-center rounded-md border border-border bg-surface-muted px-4 py-2 text-sm font-semibold text-foreground hover:bg-surface disabled:opacity-60"
+                className="inline-flex shrink-0 items-center justify-center rounded-md border border-border bg-surface-muted px-4 py-2.5 text-sm font-semibold text-foreground transition-colors hover:bg-surface disabled:opacity-60"
               >
                 {searchingCity ? "Searching…" : "Find city"}
               </button>
             </div>
 
             {selectedCity ? (
-              <p className="text-xs font-medium text-accent">
-                Selected city: {formatLocationLabel(selectedCity)} (
-                {selectedCity.latitude.toFixed(2)}°,{" "}
-                {selectedCity.longitude.toFixed(2)}°)
-              </p>
+              <div className="rounded-md border border-accent/30 bg-accent/10 px-3.5 py-2.5">
+                <p className="text-xs font-semibold text-accent">
+                  Selected city: {formatLocationLabel(selectedCity)}
+                </p>
+                <p className="mt-0.5 text-xs text-muted-foreground">
+                  Coordinates: {selectedCity.latitude.toFixed(2)}°,{" "}
+                  {selectedCity.longitude.toFixed(2)}°
+                  {selectedCity.timezone ? ` · ${selectedCity.timezone}` : ""}
+                </p>
+              </div>
             ) : null}
 
             {cityResults.length > 1 ? (
               <div className="rounded-md border border-border bg-background p-3">
                 <p className="text-xs font-semibold text-foreground">
-                  Multiple cities matched ({cityResults.length}). Choose one:
+                  Top matching cities ({cityResults.length}). Choose one:
                 </p>
-                <ul className="mt-2 grid gap-2 sm:grid-cols-2">
+                <ul className="mt-2.5 grid gap-2 sm:grid-cols-2">
                   {cityResults.map((location) => {
                     const isSelected = selectedCity?.id === location.id;
+                    const regionAndCountry = formatRegionAndCountry(location);
                     return (
                       <li key={location.id}>
                         <button
                           type="button"
-                          onClick={() => setSelectedCity(location)}
+                          onClick={() => handleSelectCity(location)}
                           aria-pressed={isSelected}
-                          className="w-full rounded-md border border-border bg-surface px-3 py-2 text-left text-xs hover:bg-surface-muted"
+                          className={`w-full rounded-md border px-3 py-2.5 text-left transition-colors ${
+                            isSelected
+                              ? "border-accent bg-accent/10"
+                              : "border-border bg-surface hover:bg-surface-muted"
+                          }`}
                         >
-                          <span className="block font-semibold text-foreground">
-                            {formatLocationLabel(location)}
+                          <span className="block text-sm font-semibold text-foreground">
+                            {location.name}
                           </span>
-                          <span className="block text-muted-foreground">
-                            {location.latitude.toFixed(2)}°,{" "}
-                            {location.longitude.toFixed(2)}°
-                          </span>
+                          {regionAndCountry ? (
+                            <span className="mt-0.5 block text-xs text-muted-foreground">
+                              {regionAndCountry}
+                            </span>
+                          ) : null}
                         </button>
                       </li>
                     );
@@ -335,7 +449,7 @@ function HouseholdSetupFormFields({
 
             {citySearched && !searchingCity && cityResults.length === 0 ? (
               <p className="text-xs text-muted-foreground">
-                No locations matched your last search.
+                No matching cities found for &ldquo;{cityQuery.trim()}&rdquo;.
               </p>
             ) : null}
           </div>
@@ -476,23 +590,53 @@ function HouseholdSetupFormFields({
             </label>
           </fieldset>
 
-          <div className="flex flex-wrap items-center gap-3 border-t border-border pt-4">
-            <button
-              type="submit"
-              className="inline-flex items-center justify-center rounded-md bg-primary px-4 py-2 text-sm font-semibold text-primary-foreground transition-colors hover:opacity-95"
-            >
-              Save household profile
-            </button>
-            <ButtonLink href={ROUTES.today} variant="secondary">
-              Go to Today&apos;s air quality
-            </ButtonLink>
-            <button
-              type="button"
-              onClick={handleDeleteData}
-              className="inline-flex items-center justify-center rounded-md border border-danger/40 bg-background px-4 py-2 text-sm font-semibold text-danger hover:bg-danger/10"
-            >
-              Delete my data
-            </button>
+          <div className="border-t border-border pt-4">
+            {!hasSavedProfile ? (
+              <button
+                type="submit"
+                className="inline-flex items-center justify-center rounded-md bg-primary px-4 py-2 text-sm font-semibold text-primary-foreground transition-colors hover:opacity-95"
+              >
+                Save household profile
+              </button>
+            ) : confirmingDelete ? (
+              <div
+                role="alertdialog"
+                aria-labelledby="confirm-delete-heading"
+                className="flex flex-wrap items-center justify-between gap-3 rounded-md border border-danger/40 bg-danger/10 p-3"
+              >
+                <p
+                  id="confirm-delete-heading"
+                  className="text-xs font-medium text-foreground"
+                >
+                  Delete all saved household profile and impact data from this
+                  browser?
+                </p>
+                <div className="flex flex-wrap gap-2">
+                  <button
+                    type="button"
+                    onClick={handleConfirmDeleteData}
+                    className="inline-flex items-center justify-center rounded-md bg-danger px-3.5 py-1.5 text-xs font-semibold text-white transition-colors hover:opacity-95"
+                  >
+                    Confirm delete
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() => setConfirmingDelete(false)}
+                    className="inline-flex items-center justify-center rounded-md border border-border bg-background px-3.5 py-1.5 text-xs font-semibold text-foreground hover:bg-surface-muted"
+                  >
+                    Cancel
+                  </button>
+                </div>
+              </div>
+            ) : (
+              <button
+                type="button"
+                onClick={() => setConfirmingDelete(true)}
+                className="inline-flex items-center justify-center rounded-md border border-danger/40 bg-background px-4 py-2 text-sm font-semibold text-danger hover:bg-danger/10"
+              >
+                Delete my data
+              </button>
+            )}
           </div>
         </form>
       </Card>

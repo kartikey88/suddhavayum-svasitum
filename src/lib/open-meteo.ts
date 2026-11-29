@@ -33,6 +33,11 @@ export const GeocodeQuerySchema = z.object({
     .trim()
     .min(2, "Enter at least 2 characters for a city name.")
     .max(100, "City query is too long."),
+  country: z
+    .string()
+    .trim()
+    .regex(/^[A-Za-z]{2}$/)
+    .optional(),
 });
 
 export const AirQualityQuerySchema = z.object({
@@ -54,9 +59,96 @@ const GeocodingResultItemSchema = z.object({
   latitude: z.number(),
   longitude: z.number(),
   country: z.string().optional(),
+  country_code: z.string().optional(),
   admin1: z.string().optional(),
   timezone: z.string().optional(),
+  population: z.number().optional(),
 });
+
+type RawGeocodingResult = z.infer<typeof GeocodingResultItemSchema>;
+
+const MAX_DISPLAYED_GEOCODE_RESULTS = 5;
+
+export function rankGeocodingLocations(
+  results: RawGeocodingResult[],
+  query: string,
+  preferredCountryCode?: string,
+): GeocodingLocation[] {
+  const normalizedQuery = query.trim().toLowerCase();
+  const queryParts = normalizedQuery
+    .split(",")
+    .map((part) => part.trim())
+    .filter(Boolean);
+  const cityToken = queryParts[0] ?? normalizedQuery;
+  const regionHint = queryParts[1] ?? "";
+  const preferredCode = preferredCountryCode?.trim().toUpperCase();
+
+  const scored = results.map((item, index) => {
+    const itemName = item.name.trim().toLowerCase();
+    const itemAdmin = item.admin1?.trim().toLowerCase() ?? "";
+    const itemCountry = item.country?.trim().toLowerCase() ?? "";
+    const itemCode = item.country_code?.trim().toUpperCase() ?? "";
+
+    let score = 0;
+
+    if (itemName === cityToken) {
+      score += 1_000;
+    } else if (itemName.startsWith(cityToken)) {
+      score += 500;
+    } else if (itemName.includes(cityToken)) {
+      score += 200;
+    }
+
+    if (regionHint) {
+      if (itemCountry.includes(regionHint) || itemAdmin.includes(regionHint)) {
+        score += 1_500;
+      }
+    } else if (preferredCode && itemCode === preferredCode) {
+      score += 400;
+    }
+
+    // Major population centres rank ahead of small towns with the same name.
+    if (typeof item.population === "number" && item.population > 0) {
+      score += Math.min(800, Math.log10(item.population + 1) * 100);
+    }
+
+    return { item, score, index };
+  });
+
+  scored.sort((a, b) => b.score - a.score || a.index - b.index);
+
+  const seenLabels = new Set<string>();
+  const ranked: GeocodingLocation[] = [];
+
+  for (const { item } of scored) {
+    const dedupeKey = [
+      item.name.trim().toLowerCase(),
+      item.admin1?.trim().toLowerCase() ?? "",
+      item.country?.trim().toLowerCase() ?? "",
+    ].join("|");
+
+    if (seenLabels.has(dedupeKey)) {
+      continue;
+    }
+    seenLabels.add(dedupeKey);
+
+    ranked.push({
+      id: item.id,
+      name: item.name,
+      latitude: item.latitude,
+      longitude: item.longitude,
+      ...(item.country ? { country: item.country } : {}),
+      ...(item.admin1 ? { admin1: item.admin1 } : {}),
+      ...(item.timezone ? { timezone: item.timezone } : {}),
+    });
+
+    if (ranked.length >= MAX_DISPLAYED_GEOCODE_RESULTS) {
+      break;
+    }
+  }
+
+  return ranked;
+}
 
 export const OpenMeteoGeocodingResponseSchema = z.object({
   results: z.array(GeocodingResultItemSchema).optional(),
@@ -100,10 +192,11 @@ export function clearAirQualityCache(): void {
 export async function fetchGeocodingLocations(
   query: string,
   fetchFn: typeof fetch = fetch,
+  preferredCountryCode?: string,
 ): Promise<GeocodingLocation[]> {
   const url = new URL(OPEN_METEO_GEOCODING_URL);
   url.searchParams.set("name", query);
-  url.searchParams.set("count", "8");
+  url.searchParams.set("count", "10");
   url.searchParams.set("language", "en");
   url.searchParams.set("format", "json");
 
@@ -120,7 +213,11 @@ export async function fetchGeocodingLocations(
 
   const raw: unknown = await response.json();
   const parsed = OpenMeteoGeocodingResponseSchema.parse(raw);
-  return parsed.results ?? [];
+  return rankGeocodingLocations(
+    parsed.results ?? [],
+    query,
+    preferredCountryCode,
+  );
 }
 
 export function normalizeAirQualityResponse(

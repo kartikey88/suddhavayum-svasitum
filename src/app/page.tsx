@@ -5,7 +5,6 @@ import { Container } from "@/components/container";
 import { FeatureCard } from "@/components/feature-card";
 import { HomepageAqiDashboard } from "@/components/homepage-aqi-dashboard";
 import { PageIntro } from "@/components/page-intro";
-import { StatusMessage } from "@/components/status-message";
 import { ROUTES, SITE_NAME } from "@/lib/site";
 
 export const metadata: Metadata = {
@@ -26,14 +25,6 @@ export default function HomePage() {
         <ButtonLink href={ROUTES.about} variant="secondary">
           Read about the method
         </ButtonLink>
-      </div>
-
-      <div className="mt-8">
-        <StatusMessage variant="success" title="All four core features active">
-          Household onboarding, the Open-Meteo air-quality dashboard, the
-          rule-grounded daily plan (with Gemini explanation and deterministic
-          fallback), and the estimated impact tracker are ready to use.
-        </StatusMessage>
       </div>
 
       <HomepageAqiDashboard />

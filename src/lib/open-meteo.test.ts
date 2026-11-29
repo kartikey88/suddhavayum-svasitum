@@ -14,6 +14,7 @@ import {
   OPEN_METEO_AIR_QUALITY_URL,
   OPEN_METEO_ATTRIBUTION,
   OPEN_METEO_GEOCODING_URL,
+  rankGeocodingLocations,
 } from "./open-meteo";
 
 afterEach(() => {
@@ -240,5 +241,63 @@ describe("describeCamsDomainSelection", () => {
     expect(describeCamsDomainSelection(12.97, 77.59)).toContain("CAMS Global");
     expect(describeCamsDomainSelection(12.97, 77.59)).not.toContain("11 km");
     expect(describeCamsDomainSelection(48.85, 2.35)).toContain("CAMS European");
+  });
+});
+
+describe("rankGeocodingLocations", () => {
+  it("prioritizes exact major city matches over small towns with the same name", () => {
+    const ranked = rankGeocodingLocations(
+      [
+        {
+          id: 1,
+          name: "Delhi",
+          latitude: 42.27,
+          longitude: -74.91,
+          admin1: "New York",
+          country: "United States",
+          country_code: "US",
+          population: 3000,
+        },
+        {
+          id: 2,
+          name: "Delhi",
+          latitude: 37.43,
+          longitude: -120.77,
+          admin1: "California",
+          country: "United States",
+          country_code: "US",
+          population: 11000,
+        },
+        {
+          id: 3,
+          name: "Delhi",
+          latitude: 28.65,
+          longitude: 77.23,
+          admin1: "Delhi",
+          country: "India",
+          country_code: "IN",
+          timezone: "Asia/Kolkata",
+          population: 10927986,
+        },
+      ],
+      "Delhi",
+      "IN",
+    );
+
+    expect(ranked[0]?.id).toBe(3);
+    expect(ranked[0]?.country).toBe("India");
+    expect(ranked[0]?.timezone).toBe("Asia/Kolkata");
+  });
+
+  it("caps results at 5 and preserves entries without optional population", () => {
+    const raw = Array.from({ length: 8 }, (_, idx) => ({
+      id: idx + 1,
+      name: `TestCity ${idx + 1}`,
+      latitude: 10 + idx,
+      longitude: 20 + idx,
+      country: "India",
+    }));
+    const ranked = rankGeocodingLocations(raw, "TestCity");
+    expect(ranked).toHaveLength(5);
   });
 });
