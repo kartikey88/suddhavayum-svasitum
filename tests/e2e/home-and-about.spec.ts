@@ -115,7 +115,7 @@ test("homepage AQI dashboard renders summary cards, hourly chart, city switching
 
   // 2. Search and disambiguate to switch to Bengaluru
   await page
-    .getByLabel("Search city for air-quality map and summary")
+    .getByLabel("Search city for air-quality summary")
     .fill("Bengaluru");
   await page.getByRole("button", { name: "Search city" }).click();
   await expect(page.getByText(/Multiple cities matched/)).toBeVisible();
@@ -148,14 +148,6 @@ test("homepage AQI dashboard renders summary cards, hourly chart, city switching
   await expect(
     page.getByRole("heading", { level: 3, name: /Hourly modelled AQI/ }),
   ).toBeVisible();
-
-  // Confirm map and regional grid are not rendered
-  await expect(
-    page.getByRole("region", { name: "Interactive air-quality map" }),
-  ).toHaveCount(0);
-  await expect(
-    page.getByRole("heading", { level: 3, name: /Accessible marker readings/ }),
-  ).toHaveCount(0);
   await expect(page.getByText(/CAMS Global/)).toBeVisible();
 
   // D. Disclosure and link to /today

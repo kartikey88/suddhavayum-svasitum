@@ -34,7 +34,7 @@ type AirQualityApiResponse = AirQualitySnapshot & {
   error?: string;
 };
 
-const SESSION_MAP_CITY_KEY = "suddhavayum.homeCity.v1";
+const SESSION_CITY_KEY = "suddhavayum.homeCity.v1";
 const SESSION_CITY_EVENT = "suddhavayum-home-city-change";
 
 function subscribeToSessionCity(onStoreChange: () => void): () => void {
@@ -44,7 +44,7 @@ function subscribeToSessionCity(onStoreChange: () => void): () => void {
 
 function getClientSessionCityRaw(): string | null {
   try {
-    return window.sessionStorage.getItem(SESSION_MAP_CITY_KEY);
+    return window.sessionStorage.getItem(SESSION_CITY_KEY);
   } catch {
     return null;
   }
@@ -79,10 +79,7 @@ function parseSessionCity(
 function writeSessionCity(location: GeocodingLocation): void {
   if (typeof window === "undefined") return;
   try {
-    window.sessionStorage.setItem(
-      SESSION_MAP_CITY_KEY,
-      JSON.stringify(location),
-    );
+    window.sessionStorage.setItem(SESSION_CITY_KEY, JSON.stringify(location));
     window.dispatchEvent(new Event(SESSION_CITY_EVENT));
   } catch {
     // Ignore sessionStorage errors when blocked.
@@ -363,7 +360,7 @@ export function HomepageAqiDashboard() {
           className="flex flex-col gap-3 sm:flex-row"
         >
           <label htmlFor="home-dashboard-city-search" className="sr-only">
-            Search city for air-quality map and summary
+            Search city for air-quality summary
           </label>
           <input
             id="home-dashboard-city-search"
