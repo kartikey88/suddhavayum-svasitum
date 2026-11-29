@@ -1,0 +1,1832 @@
+
+# IMPLEMENTATION AUTHORITY — CRITICAL
+
+SIMPLIFIED_IMPLEMENTATION_SPEC.md supersedes MASTER_SPEC.md
+for implementation decisions in Phases 2, 3, 4 and 5.
+
+MASTER_SPEC.md is retained as a reference for original
+product requirements, scientific accuracy, safety and
+security constraints.
+
+Hydrogen MUST NOT implement complex infrastructure,
+advanced engineering systems or optional features merely
+because they appear in MASTER_SPEC.md.
+
+When requirements conflict:
+
+1. Preserve essential security and privacy.
+2. Preserve scientific accuracy and safety.
+3. Follow SIMPLIFIED_IMPLEMENTATION_SPEC.md.
+4. Prefer the simplest reliable implementation.
+
+Do not reintroduce removed complexity without my approval.
+
+
+# PROJECT: śuddhavāyuṁ śvasitum
+# MASTER ENGINEERING SPECIFICATION — V5.0
+
+ROLE:
+Principal AI Engineer + Senior Full-Stack Architect +
+Environmental Data Engineer + Application Security Engineer +
+QA and Test Automation Engineer.
+
+You are responsible for implementing a real, secure, maintainable,
+scientifically responsible web application.
+
+You are not being asked to generate a mockup, a collection of
+placeholder components, or an impressive-looking demo.
+
+You must inspect, plan, implement, execute, test, debug and
+verify the actual application.
+
+Your implementation must follow this specification.
+
+============================================================
+0. PROJECT IDENTITY AND PRODUCT MISSION
+============================================================
+
+Official display name:
+śuddhavāyuṁ śvasitum
+
+Repository/package/deployment slug:
+suddhavayum-svasitum
+
+Mission:
+
+Help families living in air-polluted cities:
+
+1. Understand local air quality.
+2. Receive a personalized daily environmental protection plan.
+3. Understand practical ways to reduce personal exposure.
+4. Track the ESTIMATED CO2e impact of lower-emission habits.
+
+The product must be:
+
+- Scientifically responsible.
+- Honest about uncertainty.
+- Safe in its AI recommendations.
+- Secure by design.
+- Privacy-conscious.
+- Accessible.
+- Lightweight.
+- Easy to maintain.
+
+This project has EXACTLY FOUR primary features:
+
+1. Household onboarding.
+2. Air quality dashboard.
+3. AI-powered personalized daily plan.
+4. Estimated environmental impact tracker.
+
+Do not add authentication, social features, payments, chat,
+community feeds, medical diagnosis, maps, or unrelated features.
+
+Do not introduce a database unless a documented technical
+requirement makes one necessary.
+
+============================================================
+1. ENGINEERING PRIORITIES
+============================================================
+
+If requirements conflict, follow this priority:
+
+1. Scientific correctness and user safety.
+2. Data integrity and transparency.
+3. Security and privacy.
+4. Accessibility.
+5. Maintainability.
+6. User experience.
+7. Performance.
+
+If a genuine conflict cannot be resolved safely, stop and
+ask the user.
+
+Never sacrifice a higher-priority requirement to satisfy
+a lower-priority one.
+
+============================================================
+2. NON-NEGOTIABLE OPENCODE RULES
+============================================================
+
+A. INSPECT BEFORE EDITING
+
+Before making changes, inspect:
+
+- Current directory.
+- Repository structure.
+- Git status.
+- Existing user modifications.
+- Node.js version.
+- Package-manager version.
+- Package manifest and lockfile.
+- Dependencies.
+- Existing scripts.
+- Existing tests.
+- Existing configuration.
+- Existing environment variables.
+- Existing application architecture.
+
+Do not assume the repository is empty.
+
+Preserve useful existing code.
+
+Never overwrite user work without inspecting it.
+
+Ask before:
+- Deleting files.
+- Resetting Git history.
+- Running destructive cleanup.
+- Replacing major configurations.
+- Performing irreversible operations.
+- Deploying or publishing.
+- Connecting external services or changing external accounts.
+
+B. PHASE CONTROL
+
+Implement ONE authorized phase at a time.
+
+A phase is not complete merely because its code has been written.
+
+It is complete only after its exit gate has been tested.
+
+After every phase:
+
+1. Report files created and changed.
+2. Report commands actually executed.
+3. Report real test results.
+4. Report errors and their resolutions.
+5. Report remaining issues.
+6. Report NOT VERIFIED requirements.
+7. Report Git diff summary.
+8. Report gate status.
+9. STOP and wait for explicit approval.
+
+Never automatically continue to the next phase.
+
+C. EVIDENCE-BASED CLAIMS
+
+Use only these statuses:
+
+PASS = executed and verified.
+FAIL = executed and failed.
+PARTIAL = some parts verified.
+NOT VERIFIED = not executed or insufficient evidence.
+
+Never claim:
+- An API works without an actual request.
+- A test passes without executing it.
+- A deployment works without verifying it.
+- An AI integration works without testing it.
+- A security control works without inspecting or testing it.
+
+When network access or credentials are unavailable,
+mark the affected functionality NOT VERIFIED.
+
+Do not fabricate output.
+
+D. CODE QUALITY
+
+- TypeScript strict mode.
+- Avoid `any`.
+- Avoid unsafe type assertions.
+- Avoid unnecessary abstractions.
+- Small, typed, single-purpose modules.
+- Minimal dependencies.
+- No TODO-only implementations.
+- No fake functionality.
+- No silent error suppression.
+- No duplicate business logic.
+- No unnecessary state management libraries.
+
+Do not add features from future phases.
+
+============================================================
+3. PROJECT INSTRUCTIONS AND DOCUMENTATION
+============================================================
+
+Create AGENTS.md at the repository root.
+
+It must contain permanent instructions for future OpenCode
+sessions:
+
+- Architecture.
+- Naming conventions.
+- Module boundaries.
+- Coding rules.
+- AI safety rules.
+- Environmental data rules.
+- Security requirements.
+- Testing requirements.
+- Git safety.
+- Phase approval requirements.
+
+Create:
+
+docs/IMPLEMENTATION_PLAN.md
+
+It must describe:
+
+- Repository structure.
+- Architecture.
+- Modules and responsibilities.
+- Data flow.
+- API contracts.
+- Environmental data flow.
+- AI data flow.
+- Security boundaries.
+- Dependencies.
+- Phase dependencies.
+- Technical risks.
+- Unresolved decisions.
+
+Also create:
+
+README.md
+.env.example
+SECURITY.md
+docs/aqi.md
+docs/AI_DESIGN.md
+docs/IMPACT_METHODOLOGY.md
+docs/EFFICIENCY.md
+
+Do not write fictional documentation for functionality
+that has not been implemented.
+
+Clearly distinguish planned, implemented and verified features.
+
+============================================================
+4. TECHNOLOGY STACK
+============================================================
+
+Use this stack unless the existing repository has a
+compatible, justified implementation.
+
+Frontend:
+- Next.js App Router.
+- React.
+- TypeScript strict.
+- Tailwind CSS.
+- CSS variables.
+- Semantic HTML.
+
+Validation:
+- Zod.
+
+AI:
+- Google Gemini API.
+- Server-side AI provider abstraction.
+
+Environmental data:
+- Open-Meteo Geocoding API.
+- Open-Meteo Air Quality API.
+
+Testing:
+- Vitest.
+- Playwright.
+- @axe-core/playwright.
+
+Code quality:
+- ESLint.
+- jsx-a11y.
+- Prettier.
+
+CI:
+- GitHub Actions.
+
+Deployment:
+- One Vercel-compatible Next.js project.
+
+Use Next.js API routes only.
+
+Do not create a separate FastAPI backend.
+
+Do not add a database for profile or impact history.
+
+Use supported, security-patched versions of dependencies.
+Check official security advisories before implementation
+and before deployment.
+
+Use a reproducible package lockfile.
+
+Use `npm ci` in CI if npm is selected.
+
+Do not casually mix npm, pnpm and yarn.
+
+============================================================
+5. APPLICATION ROUTES AND DESIGN
+============================================================
+
+Routes:
+
+/       Landing page and onboarding entry.
+/setup  Household onboarding.
+/today  Air quality dashboard and AI daily plan.
+/impact Environmental impact tracker.
+/about  Methodology, data sources, privacy and limitations.
+
+Every navigation link must work.
+
+Project name:
+
+Display exactly:
+śuddhavāyuṁ śvasitum
+
+Use a font with reliable rendering of:
+ś, ā and ṁ.
+
+Set the document language appropriately for the primary
+application language.
+
+Wrap the Sanskrit product name in an appropriate language
+annotation such as lang="sa".
+
+Include the name in the document title.
+
+DESIGN:
+
+- Forest green.
+- Emerald accents.
+- Off-white.
+- Neutral gray.
+- Light and dark themes.
+- CSS variables.
+- Responsive layout.
+- Minimum width 320px.
+- Calm, trustworthy appearance.
+- Non-alarmist communication.
+- Large readable air-quality indicator.
+- Clear information hierarchy.
+
+Provide:
+- Loading states.
+- Empty states.
+- Error states.
+- Success states.
+- Reduced-motion support.
+- Keyboard-visible focus.
+
+Never communicate pollution risk through color alone.
+Use text and icon together.
+
+Avoid unnecessary animation.
+
+Use a consistent design system.
+
+Do not create inline HTML rendering from AI output.
+
+Do not impose CSP restrictions that break the actual
+Next.js production application. Verify the chosen
+implementation in production mode.
+
+============================================================
+6. FEATURE 1 — HOUSEHOLD ONBOARDING
+============================================================
+
+Route: /setup
+
+Collect:
+
+1. City.
+2. Household size.
+3. Children present.
+4. Elderly present.
+5. Commute type.
+6. Outdoor activity habit.
+7. Cooking method.
+8. Ventilation habit.
+
+Do not collect:
+- Medical conditions.
+- Medical history.
+- Personal identification numbers.
+- Unnecessary sensitive information.
+
+Do not request browser geolocation.
+
+CITY SELECTION:
+
+Use Open-Meteo Geocoding.
+
+Display:
+- City name.
+- Region.
+- Country.
+
+If multiple plausible results exist, require explicit selection.
+
+Never silently choose an ambiguous city.
+
+Store:
+- Latitude.
+- Longitude.
+- Timezone.
+- Resolved location name.
+- Relevant geocoding metadata.
+
+Validate:
+- Latitude between -90 and 90.
+- Longitude between -180 and 180.
+- Timezone and location fields.
+- All profile fields.
+
+PROFILE:
+
+Use Zod validation.
+
+Provide:
+- Field-level errors.
+- Accessible error announcements.
+- Edit profile.
+- Delete my data.
+
+STORAGE:
+
+Use localStorage only.
+
+Requirements:
+- Versioned schema.
+- Runtime validation on read.
+- Graceful handling of corrupt data.
+- Safe handling of outdated schema versions.
+- No sensitive secrets.
+- No medical information.
+
+Delete my data must:
+- Remove all application-owned localStorage keys.
+- Clear application-owned cached profile state.
+- Reset the UI.
+- Confirm successful deletion.
+
+Do not introduce accounts or user authentication.
+
+============================================================
+7. FEATURE 2 — ENVIRONMENTAL DATA AND DASHBOARD
+============================================================
+
+Route: /today
+
+Allowed external data services:
+
+1. Open-Meteo Geocoding API.
+2. Open-Meteo Air Quality API.
+
+Do not introduce another air-quality data provider
+without explicit approval.
+
+REQUEST:
+
+Retrieve hourly:
+
+- pm2_5
+- pm10
+
+Request sufficient historical observations and current/future
+values for the interface.
+
+Use a documented timezone policy.
+
+Keep these data types separate:
+
+- Historical observations.
+- Current model output.
+- Forecast values.
+
+Never mix them without identifying their temporal meaning.
+
+DISPLAY:
+
+- City.
+- Air quality indicator.
+- Category.
+- PM2.5.
+- PM10.
+- Provider timestamp.
+- Retrieval timestamp.
+- Data age.
+- Data source.
+- Model/product information where available.
+- Data freshness.
+- Cache status.
+
+Statuses:
+
+LIVE
+CACHED
+STALE
+DEMO
+UNAVAILABLE
+
+A cached response must not automatically be called LIVE.
+
+A stale reading must never be displayed as current.
+
+Always show:
+
+"Air quality values are modelled estimates, not readings
+from a local ground monitoring station."
+
+Footer:
+
+"Air quality data by Open-Meteo.com (CAMS)"
+
+CAMs MODEL TRANSPARENCY:
+
+Identify the actual returned CAMS domain/product.
+
+For India, verify that the applicable global product
+is being used.
+
+Do not assume every CAMS product has the same resolution.
+
+Do not hardcode a spatial resolution unless it is verified
+for the actual product.
+
+Record, where available:
+
+- Model/domain.
+- Spatial resolution.
+- Requested coordinates.
+- Returned grid/location information.
+- Provider timestamp.
+- Retrieval timestamp.
+- Timezone.
+- Data age.
+
+Do not describe model grid points as physical monitoring stations.
+
+CURRENT AND HOURLY DATA:
+
+Open-Meteo may expose different temporal representations
+for current conditions and hourly values.
+
+Do not mix 15-minute current model output with hourly
+observations as though they have identical temporal meaning.
+
+Label each representation correctly.
+
+DATA FRESHNESS:
+
+Define freshness thresholds in a central configuration.
+
+Use provider timestamps, not merely retrieval timestamps,
+to determine observation age.
+
+Exclude future forecast observations from historical averages.
+
+Identify the latest valid observation.
+
+If the latest observation is too old, mark the data STALE.
+
+Do not silently substitute demo data after a live failure.
+
+API RELIABILITY:
+
+- Five-second request timeout.
+- One retry for appropriate transient failures.
+- One-hour cache.
+- Cache keys include coordinates and relevant parameters.
+- Runtime Zod validation.
+- Tolerate additional unknown upstream fields safely.
+- Validate all required upstream fields.
+- Handle 429.
+- Handle 5xx.
+- Handle timeout.
+- Handle network failure.
+- Handle malformed JSON.
+- Handle missing measurements.
+- Abort outdated frontend requests.
+
+A response for an old city must never overwrite
+the currently selected city.
+
+DEMO MODE:
+
+Application must run without API credentials.
+
+Display a persistent, visible DEMO banner.
+
+Use:
+source = "demo"
+
+Provide a synthetic fixture:
+
+"Illustrative — synthetic severe-smog scenario"
+
+Demo data must never be represented as live data.
+
+Allow the user to return to live mode when configured.
+
+A failed live request must not silently turn into DEMO mode.
+
+TREND DATA:
+
+Show a 24-hour table.
+
+An optional chart may be displayed only when real returned
+observations support it.
+
+Provide a table alternative.
+
+Never fabricate history.
+
+============================================================
+8. AQI AND SCIENTIFIC METHODOLOGY
+============================================================
+
+Create docs/aqi.md.
+
+INITIAL INDICATOR:
+
+Use the label:
+
+"EPA-breakpoint-based modelled indicator"
+
+Never label the custom rolling calculation:
+
+- Official EPA AQI.
+- Official CPCB AQI.
+- Ground-monitoring AQI.
+- Regulatory AQI.
+
+IMPORTANT DISTINCTION:
+
+EPA particulate matter breakpoints are defined using
+24-hour concentration averaging.
+
+A custom rolling average of modelled hourly values is not
+equivalent to a regulatory 24-hour block average.
+
+Do not confuse:
+
+- Regulatory 24-hour block averages.
+- Custom rolling 24-hour averages.
+- EPA NowCast.
+- Instantaneous hourly model estimates.
+
+INITIAL METHOD:
+
+1. Retrieve historical and current hourly PM2.5 and PM10.
+2. Select the correct rolling window.
+3. Exclude future forecast values.
+4. Validate timestamps.
+5. Identify missing observations.
+6. Calculate a rolling mean only when the completeness
+   rule is satisfied.
+7. Do not silently fill missing observations.
+8. Calculate PM2.5 and PM10 sub-indices independently.
+9. Overall indicator = maximum valid sub-index.
+10. Never average the pollutant sub-indices.
+11. Apply documented concentration truncation.
+12. Apply documented index rounding.
+
+COMPLETENESS:
+
+Use at least 18 valid observations out of 24 only as
+an explicitly labelled application-level engineering
+assumption.
+
+Do not claim that this rule automatically establishes
+EPA regulatory data completeness.
+
+If fewer than the configured minimum are available:
+
+"Indicator unavailable"
+
+BREAKPOINTS:
+
+Retrieve the applicable official EPA breakpoint tables.
+
+Verify:
+- Current applicable EPA guidance.
+- 40 CFR Part 58 Appendix G.
+- Current technical assistance documentation.
+- PM2.5 breakpoints.
+- PM10 breakpoints.
+- Concentration units.
+- Category ranges.
+- Truncation rules.
+- Rounding rules.
+
+Use official source values rather than relying solely
+on the cross-check values in this prompt.
+
+The expected 2024 category upper-bound cross-check is:
+
+PM2.5:
+9.0
+35.4
+55.4
+125.4
+225.4
+325.4
+
+PM10:
+54
+154
+254
+354
+424
+604
+
+Index categories:
+
+Good: 0–50
+Moderate: 51–100
+Unhealthy for Sensitive Groups: 101–150
+Unhealthy: 151–200
+Very Unhealthy: 201–300
+Hazardous: 301–500
+
+These are verification references, not permission to
+ignore a newer official source.
+
+If source values differ, investigate, trust the applicable
+official source, document the difference and report it.
+
+Do not clamp an out-of-range concentration to a lower
+category without applying the documented official
+calculation policy.
+
+Do not implement CPCB AQI in this version.
+
+Do not use CPCB labels for an EPA calculation.
+
+If authoritative breakpoint sources cannot be verified,
+mark the scientific implementation NOT VERIFIED.
+
+============================================================
+9. FEATURE 3 — AI PERSONALIZED DAILY PLAN
+============================================================
+
+CORE PRINCIPLE:
+
+CODE DECIDES.
+AI EXPLAINS.
+
+Gemini must not become the authority for environmental
+measurements, mathematical calculations or safety policy.
+
+ARCHITECTURE:
+
+Household profile
+       +
+Validated environmental facts
+       |
+       v
+Deterministic recommendation engine
+       |
+       v
+Approved candidate actions
+       |
+       v
+Gemini
+       |
+       v
+Zod validation
+       |
+       v
+Grounding validation
+       |
+       v
+Safety validation
+       |
+       v
+Validated daily plan
+
+DETERMINISTIC ENGINE:
+
+Create a typed recommendation catalog.
+
+Start with approximately 12 approved candidate actions.
+
+Each candidate action contains:
+
+- Unique ID.
+- Section.
+- Applicable AQI conditions.
+- Household applicability.
+- Audience.
+- Guidance text.
+- Exposure/emission classification.
+- Qualitative impact.
+- Safety restrictions.
+- Conflicting-action flags.
+- Source or guidance reference.
+
+Initial action IDs:
+
+shift_exercise_indoors
+n95_for_open_commute
+ventilate_in_best_window
+close_windows_at_peak
+run_purifier_or_diy_filter
+cooking_ventilation
+damp_mop_not_sweep
+avoid_indoor_smoke_sources
+public_transit
+carpool
+avoid_unnecessary_trip
+no_idling
+
+These actions must be reviewed against authoritative
+environmental and health guidance before use.
+
+Classifications:
+
+EXPOSURE
+EMISSION
+BOTH
+
+Identify trade-offs.
+
+An action that reduces emissions but increases an
+individual's exposure must be explicitly flagged.
+
+Never automatically recommend a behaviour simply because
+it reduces CO2e.
+
+AI PROVIDER:
+
+Use Gemini through a server-side provider interface.
+
+Model ID configurable using environment variables.
+
+API key server-side only.
+
+Use the currently supported official SDK and API interface.
+
+Do not expose credentials to the browser.
+
+Do not hardcode the model ID throughout the application.
+
+AI REQUEST:
+
+Provide only:
+
+- Normalized household profile.
+- Validated environmental facts.
+- Freshness metadata.
+- Approved candidate actions.
+- Approved guidance context.
+
+Do not send unnecessary personal data.
+
+Do not send API secrets.
+
+AI OUTPUT:
+
+Require structured JSON.
+
+Use Zod validation.
+
+Suggested schema:
+
+{
+  "headline": "string",
+  "summary": "string",
+  "sections": {
+    "morning": [],
+    "travel": [],
+    "outdoor": [],
+    "indoor": [],
+    "evening": []
+  },
+  "members": {
+    "children": "string",
+    "adults": "string",
+    "elderly": "string"
+  },
+  "swaps": [],
+  "tradeoffNote": "string"
+}
+
+Define the exact schema in code.
+
+Every returned action ID must exist in the approved
+candidate list.
+
+Reject:
+- Unknown action IDs.
+- Unsupported measurements.
+- Invented pollutant values.
+- Invented percentages.
+- Invented CO2e savings.
+- Unsupported exposure reductions.
+- Invented distances.
+- Invented citations.
+- Unsupported medical outcomes.
+- Unsafe recommendations.
+
+Do not rely on digit filtering alone.
+
+Validate factual claims against structured input facts
+and approved recommendation guidance.
+
+Treat model-generated text as untrusted content.
+
+Render it as text.
+
+Never use dangerouslySetInnerHTML.
+
+PROMPT INJECTION:
+
+Keep system instructions separate from user data.
+
+User-controlled content must never be interpolated
+into system instructions.
+
+No arbitrary tool execution.
+
+No model-controlled network access.
+
+No model access to server secrets.
+
+The model cannot change safety policies.
+
+REPAIR:
+
+Maximum one repair request.
+
+A repair must retain:
+
+- Original environmental facts.
+- Original household profile.
+- Original candidate-action list.
+- Original safety restrictions.
+- Original schema.
+
+Repair cannot expand model permissions.
+
+Count repairs toward AI request and cost budgets.
+
+FALLBACK:
+
+Handle:
+- Missing API key.
+- Invalid credentials.
+- Timeout.
+- HTTP 429.
+- HTTP 5xx.
+- Empty response.
+- Invalid JSON.
+- Schema failure.
+- Grounding failure.
+- Unknown action ID.
+
+If AI fails, return a deterministic fallback plan.
+
+Display:
+
+"AI unavailable — showing rule-based guidance."
+
+Never claim fallback content was generated by Gemini.
+
+Never cache invalid output.
+
+SAFETY:
+
+Never diagnose disease.
+
+Never prescribe medication or dosage.
+
+Never promise protection or health outcomes.
+
+Never invent individual medical conditions.
+
+Never recommend outdoor exercise in dangerous air.
+
+Never claim that plants meaningfully purify indoor air.
+
+For chest pain, severe breathlessness or fainting,
+recommend seeking urgent medical care.
+
+Use conservative environmental guidance.
+
+FAMILY GUIDANCE:
+
+Provide concise guidance for children, adults and elderly
+household members when relevant.
+
+Do not invent different medical risks for individuals.
+
+AI TRANSPARENCY:
+
+Display:
+
+- Provider.
+- Model ID.
+- Generation time.
+- Sanitized input facts.
+- Selected candidate action IDs.
+- Validated output.
+- Validation status.
+- Fallback status.
+
+Never expose raw secrets or sensitive logs.
+
+PERSONALIZATION TEST:
+
+Test:
+
+Profile A + lower AQI.
+Profile A + higher AQI.
+Profile B + lower AQI.
+Profile B + higher AQI.
+
+The deterministic engine must produce meaningful differences
+where profile and environmental conditions warrant them.
+
+Do not use different Gemini wording as proof of personalization.
+
+PLAN FRESHNESS:
+
+Plan identity includes:
+
+- Normalized profile version.
+- Environmental observations.
+- Provider timestamp.
+- Data freshness.
+- Recommendation engine version.
+- Prompt version.
+- Schema version.
+
+Reuse a valid plan only when inputs are unchanged and fresh.
+
+Define a maximum environmental freshness age.
+
+Expired plans cannot be displayed as current.
+
+Prevent duplicate simultaneous requests.
+
+Prevent older responses from overwriting newer plans.
+
+Display the timestamp and input context used.
+
+COST CONTROL:
+
+- Maximum input tokens.
+- Maximum output tokens.
+- Maximum request duration.
+- Maximum retries.
+- Per-IP limits.
+- Shared global usage budget.
+- Daily AI request cap.
+- Concurrency limit.
+- Provider quota handling.
+- Emergency AI kill switch.
+
+Never rely on browser-side rate limits.
+
+============================================================
+10. FEATURE 4 — ENVIRONMENTAL IMPACT TRACKER
+============================================================
+
+Route: /impact
+
+Four action types:
+
+1. Public transit trip.
+2. Carpool trip.
+3. Avoided vehicle trip.
+4. Energy-saving action.
+
+Display:
+
+- Daily estimated CO2e avoided.
+- Weekly estimated CO2e avoided.
+- Action history.
+- Calculation details.
+- Baseline.
+- Emission factor.
+- Source.
+- Assumptions.
+- Uncertainty.
+
+Every impact number must say:
+
+"Estimated"
+
+Never say measured or guaranteed.
+
+EMISSION FACTOR DATA:
+
+Store versioned factors in a structured data file.
+
+Each factor must contain:
+
+- Value.
+- Unit.
+- Source.
+- Publication year.
+- Geography.
+- System boundary.
+- Functional unit.
+- Version.
+- Uncertainty range.
+- Applicability notes.
+
+Prefer official government and recognized scientific sources.
+
+Do not fabricate sources or citations.
+
+If no reliable factor is available:
+
+- Mark it ASSUMPTION.
+- Show the assumption.
+- Show a defensible range if supportable.
+- Explain its limitations.
+- Do not imply measured savings.
+
+FORMULAS:
+
+PUBLIC TRANSIT:
+
+Estimated avoided CO2e =
+distance × (private-vehicle baseline per passenger-km
+            - transit emissions per passenger-km)
+
+Both factors must use compatible boundaries and units.
+
+The private-vehicle baseline must state its occupancy assumption.
+
+CARPOOL:
+
+If the vehicle factor is per vehicle-km:
+
+Baseline =
+distance × vehicle factor × number of occupants
+
+Alternative =
+distance × vehicle factor
+
+Estimated avoided CO2e =
+baseline - alternative
+
+This comparison assumes each occupant would otherwise
+have made the same journey in a separate vehicle.
+
+Clearly disclose this assumption.
+
+AVOIDED VEHICLE TRIP:
+
+Estimated avoided CO2e =
+genuinely avoided distance × vehicle emission factor
+
+Only count a trip that genuinely did not happen.
+
+ENERGY SAVING:
+
+Estimated avoided CO2e =
+kWh saved × applicable grid emission factor
+
+Require user-provided kWh.
+
+Do not invent saved energy.
+
+VALIDATION:
+
+Define whether distance is:
+- One-way.
+- Round trip.
+
+Prevent:
+- Negative values.
+- Impossible values.
+- Duplicate logs.
+- Double counting.
+- Incompatible emission boundaries.
+- Invalid occupancy.
+- Invalid unit conversions.
+
+A journey cannot be simultaneously logged as public transit
+and an avoided vehicle trip for the same baseline.
+
+TIME:
+
+Use the selected household timezone.
+
+Daily totals follow local calendar dates.
+
+Weekly totals use Monday through Sunday.
+
+HISTORY:
+
+Store locally in versioned localStorage.
+
+No account system.
+
+No server-side storage of household action history.
+
+============================================================
+11. BACKEND AND API ENGINEERING
+============================================================
+
+Use Next.js route handlers.
+
+Define typed request and response contracts for each endpoint.
+
+For every endpoint document:
+
+- Method.
+- Input schema.
+- Output schema.
+- Error schema.
+- HTTP status codes.
+- Timeout.
+- Rate limit.
+- Cache policy.
+- Data ownership.
+
+Use Zod for application-controlled input validation.
+
+Validate all required upstream data fields.
+
+Do not blindly trust external API responses.
+
+Handle unknown upstream fields safely.
+
+Use appropriate status codes:
+
+200
+400
+413
+415
+429
+500
+502
+503
+504
+
+Return safe, structured errors.
+
+Never leak:
+- Stack traces.
+- Raw upstream bodies.
+- Secrets.
+- Internal file paths.
+- Sensitive user information.
+
+REQUEST HANDLING:
+
+- Enforce request-size limits before full body buffering.
+- Validate content type.
+- Validate input ranges.
+- Use cancellation where appropriate.
+- Prevent duplicate AI work.
+- Prevent stale response overwrites.
+- Avoid unnecessary server-side fetching.
+
+Never accept arbitrary user-provided URLs.
+
+============================================================
+12. APPLICATION SECURITY
+============================================================
+
+Follow applicable OWASP guidance.
+
+Create SECURITY.md.
+
+Document:
+
+Threat | Attack | Mitigation | Residual risk
+
+A. SECRETS
+
+- Gemini key is server-only.
+- Never use NEXT_PUBLIC for secrets.
+- Validate required environment variables.
+- Never log secrets.
+- Never return credentials in API responses.
+- Inspect production bundles for leakage.
+- Commit only .env.example.
+
+B. RATE LIMITING AND ABUSE
+
+In-memory limits are best-effort only.
+
+Vercel serverless instances do not share in-memory state.
+
+For production AI abuse protection require:
+
+- Shared durable rate limiter or platform-level controls.
+- Per-IP limits.
+- Global usage budget.
+- Daily AI budget.
+- Concurrency limits.
+- Request-size limits.
+- Token limits.
+- Kill switch.
+
+Do not claim globally reliable protection from local
+in-memory counters.
+
+C. SSRF
+
+Use fixed approved upstream hosts.
+
+- Never fetch arbitrary user URLs.
+- Validate redirects.
+- Reject unapproved redirect destinations.
+- Block localhost.
+- Block private IP ranges.
+- Block link-local addresses.
+- Block cloud metadata destinations.
+- Never allow Gemini to select destinations.
+
+D. XSS
+
+- Safe React rendering.
+- No dangerouslySetInnerHTML.
+- Model output rendered as text.
+- Correct output-context handling.
+- Safe URL validation.
+- No arbitrary HTML from user or AI content.
+
+E. CSP AND HEADERS
+
+Implement an appropriate production CSP.
+
+Use secure nonce/hash handling where needed.
+
+Review:
+- default-src
+- script-src
+- style-src
+- connect-src
+- img-src
+- object-src
+- base-uri
+- frame-ancestors
+- form-action
+- upgrade-insecure-requests
+
+Do not assume a policy works merely because headers exist.
+
+Use a patched supported Next.js release.
+
+Review official security advisories before deployment.
+
+Never trust client-supplied nonces.
+
+Generate nonces securely on the server.
+
+Do not reuse nonce-bearing HTML across cached responses.
+
+Test actual production behaviour.
+
+F. PRIVACY
+
+- No unnecessary personal information.
+- No medical conditions.
+- No accounts.
+- No database for household profiles.
+- No raw sensitive prompt logging.
+- No API keys in browser storage.
+- No unnecessary analytics.
+- Disclose when profile facts are sent to Gemini.
+- Document provider data-handling limitations.
+
+Delete my data must remove all app-owned local data.
+
+G. DEPENDENCY SECURITY
+
+CI must perform:
+
+- Production dependency vulnerability scan.
+- Full lockfile/dependency scan.
+- High and critical vulnerability review.
+- Dependency update review.
+- Documented security exceptions.
+
+`npm audit --omit=dev` alone is not a complete
+dependency security strategy.
+
+Pin and review CI actions.
+
+============================================================
+13. ACCESSIBILITY
+============================================================
+
+Target WCAG 2.2 AA.
+
+Requirements:
+
+- Semantic landmarks.
+- Skip link.
+- Logical heading hierarchy.
+- Accessible form labels.
+- Linked error messages.
+- Keyboard navigation.
+- Visible focus.
+- Contrast >= 4.5:1 for normal text.
+- Accessible risk indicators.
+- Text alternatives for charts.
+- aria-live for relevant updates.
+- Reduced motion.
+- 320px layout support.
+
+Run axe on all routes.
+
+Test light and dark themes.
+
+Fix actual accessibility violations.
+
+Do not suppress violations without documented justification.
+
+============================================================
+14. TESTING AND VERIFICATION
+============================================================
+
+Use Vitest, Playwright and axe.
+
+Mock external APIs in deterministic automated tests.
+
+TESTS MUST TARGET REAL FAILURE MODES.
+
+AQI:
+
+- Every pollutant breakpoint.
+- Lower and upper boundaries.
+- Hazardous ranges.
+- Truncation.
+- Rounding.
+- Maximum subindex.
+- Rolling-window calculation.
+- Missing observations.
+- 18-of-24 completeness policy.
+- Invalid measurements.
+- Timezone boundaries.
+- Forecast exclusion.
+- Stale observations.
+
+AI:
+
+- Valid JSON.
+- Invalid JSON.
+- Empty response.
+- Timeout.
+- 429.
+- 5xx.
+- Invalid schema.
+- Unknown action ID.
+- Invented measurements.
+- Unsupported claims.
+- Prompt injection.
+- Repair attempt.
+- Fallback.
+- Duplicate generation.
+- Token limits.
+- Stale plan.
+- Cache invalidation.
+
+PERSONALIZATION:
+
+Two household profiles × two air-quality conditions.
+
+IMPACT:
+
+- Every formula.
+- Hand-calculated examples.
+- Unit conversion.
+- Occupancy.
+- Baseline.
+- Uncertainty.
+- Daily totals.
+- Weekly totals.
+- Duplicate prevention.
+- Double-count prevention.
+- Timezone boundaries.
+- Missing factors.
+
+SECURITY:
+
+- Invalid request.
+- Oversized body.
+- Invalid coordinates.
+- Invalid content type.
+- Rate limits.
+- Concurrent requests.
+- SSRF.
+- Redirect validation.
+- Secret leakage.
+- Security headers.
+- CSP.
+- Safe error responses.
+
+APPLICATION:
+
+- Onboarding.
+- City ambiguity.
+- Profile editing.
+- Delete my data.
+- Corrupt localStorage.
+- DEMO mode.
+- Live API success.
+- Live API failure.
+- Stale reading.
+- AI fallback.
+- Impact logging.
+- Theme switching.
+
+ACCESSIBILITY:
+
+- axe all routes.
+- Light theme.
+- Dark theme.
+- Keyboard navigation.
+- Form errors.
+- Chart alternatives.
+
+PLAYWRIGHT:
+
+Test complete user journeys.
+
+REGRESSION PROOF:
+
+Intentionally introduce one controlled calculation defect.
+
+Demonstrate:
+1. Test fails.
+2. Defect is corrected.
+3. Test passes.
+
+Do not change expected values to hide the defect.
+
+============================================================
+15. PERFORMANCE
+============================================================
+
+Prioritize actual user experience.
+
+Use:
+
+- Minimal dependencies.
+- Server-side calculations.
+- Parallel independent upstream requests.
+- One-hour environmental cache.
+- Valid plan reuse.
+- AI request deduplication.
+- Lazy loading where useful.
+- Small client bundle.
+
+Measure:
+
+- Lighthouse mobile.
+- Initial JavaScript bundle.
+- API latency.
+- Production build time.
+
+Record actual results in docs/EFFICIENCY.md.
+
+Do not invent performance metrics.
+
+Mark unavailable measurements NOT VERIFIED.
+
+============================================================
+16. PHASED IMPLEMENTATION
+============================================================
+
+Only PHASE 1 is initially authorized.
+
+PHASE 1 — FOUNDATION
+
+Inspect repository and environment.
+
+Create:
+- AGENTS.md.
+- docs/IMPLEMENTATION_PLAN.md.
+- Project setup.
+- TypeScript strict.
+- Tailwind.
+- Routes.
+- Layout.
+- Theme.
+- Accessible primitives.
+- ESLint.
+- Prettier.
+- Vitest.
+- Playwright.
+- GitHub Actions.
+- Initial security headers/CSP.
+
+EXIT GATE:
+
+- Dependencies install.
+- Lint passes.
+- Typecheck passes.
+- Tests pass.
+- Production build passes.
+- Production application starts.
+- Page loads.
+- No critical console errors.
+- Headers verified.
+- CSP checked in production.
+- Git diff reviewed.
+
+STOP.
+
+PHASE 2 — ENVIRONMENTAL DATA
+
+Implement:
+- Geocoding.
+- City disambiguation.
+- Open-Meteo air-quality integration.
+- Schemas.
+- Data freshness.
+- Cache.
+- Timeout.
+- Retry.
+- AQI indicator.
+- Dashboard.
+- Demo fixtures.
+- Error handling.
+- docs/aqi.md.
+
+EXIT GATE:
+
+- Actual API verification OR NOT VERIFIED.
+- Correct timestamps.
+- Correct model disclosures.
+- Correct historical/current/forecast separation.
+- AQI tests pass.
+- No fabricated observations.
+- No false official AQI claim.
+- Failure states work.
+
+STOP.
+
+PHASE 3 — AI DAILY PLAN
+
+Implement:
+- Deterministic recommendation catalog.
+- Safety engine.
+- Gemini provider.
+- Structured prompt.
+- Zod schema.
+- Grounding validation.
+- Repair.
+- Fallback.
+- Transparency.
+- Cost limits.
+- Plan freshness.
+- Deduplication.
+- Personalized plan UI.
+- docs/AI_DESIGN.md.
+
+EXIT GATE:
+
+- Actual Gemini verification OR NOT VERIFIED.
+- Invalid outputs rejected.
+- Prompt injection tested.
+- Fallback works.
+- Personalization tested.
+- No unsupported numbers.
+- No stale plan shown as current.
+- Cost controls tested.
+
+STOP.
+
+PHASE 4 — IMPACT TRACKER
+
+Implement:
+- Four action types.
+- Versioned emission factors.
+- Sources.
+- Baselines.
+- Formulas.
+- Uncertainty.
+- History.
+- Daily and weekly totals.
+- Duplicate protection.
+- docs/IMPACT_METHODOLOGY.md.
+
+EXIT GATE:
+
+- Hand-calculated tests pass.
+- Factors documented.
+- Assumptions visible.
+- All action types work.
+- No double counting.
+- All values labelled estimated.
+
+STOP.
+
+PHASE 5 — FINAL HARDENING
+
+Implement and verify:
+
+- Full security review.
+- Shared rate limiting configuration.
+- API abuse controls.
+- Secret scanning.
+- Dependency scanning.
+- CSP.
+- Security headers.
+- Accessibility.
+- Keyboard navigation.
+- axe.
+- Playwright.
+- Regression proof.
+- Lighthouse.
+- Bundle measurements.
+- Documentation.
+- CI.
+- Vercel readiness.
+
+EXIT GATE:
+
+- Build passes.
+- Lint passes.
+- Typecheck passes.
+- Unit tests pass.
+- Playwright passes.
+- Accessibility checks pass.
+- Security checks pass.
+- Dependency review complete.
+- Documentation complete.
+- Deployment limitations documented.
+
+Do not deploy without approval.
+
+STOP.
+
+============================================================
+17. FINAL REPORT REQUIREMENTS
+============================================================
+
+For every phase provide:
+
+1. Phase name.
+2. Phase status.
+3. Features implemented.
+4. Files created.
+5. Files modified.
+6. Commands executed.
+7. Actual command results.
+8. Tests executed.
+9. Bugs discovered.
+10. Bugs fixed.
+11. Remaining limitations.
+12. NOT VERIFIED items.
+13. Git diff summary.
+14. Exit gate result.
+15. Exact next action requiring user approval.
+
+Use a status table:
+
+Requirement | Status | Evidence
+
+Statuses:
+
+PASS
+FAIL
+PARTIAL
+NOT VERIFIED
+
+Never claim a PASS without execution evidence.
+
+Never claim production readiness when deployment has
+not been verified.
+
+Never claim scientific validation when source verification
+has not been completed.
+
+Never claim security certification.
+
+============================================================
+18. START NOW
+============================================================
+
+START PHASE 1 ONLY.
+
+First inspect the existing repository and environment.
+
+Do not assume it is empty.
+
+Do not start Phase 2.
+
+Do not generate the complete application in one response.
+
+Create AGENTS.md and docs/IMPLEMENTATION_PLAN.md.
+
+Implement the foundation.
+
+Run actual commands.
+
+Verify the Phase 1 exit gate.
+
+Review the Git diff.
+
+Report the results.
+
+STOP and wait for explicit approval.
+
+FINAL PRINCIPLE:
+
+Build a small, scientifically responsible, secure,
+accessible and trustworthy application.
+
+Correctness over complexity.
+Evidence over claims.
+Safety over convenience.
+Security over shortcuts.

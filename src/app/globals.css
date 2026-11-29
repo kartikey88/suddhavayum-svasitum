@@ -1,0 +1,117 @@
+@import "tailwindcss";
+
+@custom-variant dark (&:where(.dark, .dark *));
+
+:root {
+  --background: #f7f7f2;
+  --foreground: #17211a;
+  --surface: #ffffff;
+  --surface-muted: #eef1ea;
+  --border: #c9d1c6;
+  --primary: #14532d;
+  --primary-foreground: #f7fdf8;
+  --accent: #047857;
+  --accent-foreground: #ffffff;
+  --muted-foreground: #4d5a50;
+  --danger: #b42318;
+  --warning: #92400e;
+  --success: #166534;
+  --focus: #0f766e;
+  --info-bg: #ecfdf5;
+  --info-border: #a7f3d0;
+  --info-text: #065f46;
+  --selection: #bbf7d0;
+  --selection-foreground: #052e16;
+  --radius: 0.75rem;
+}
+
+.dark {
+  --background: #0b120e;
+  --foreground: #e6ece5;
+  --surface: #121b15;
+  --surface-muted: #18241c;
+  --border: #2f4034;
+  --primary: #34d399;
+  --primary-foreground: #052e16;
+  --accent: #6ee7b7;
+  --accent-foreground: #052e16;
+  --muted-foreground: #a7b5aa;
+  --danger: #fca5a5;
+  --warning: #fcd34d;
+  --success: #86efac;
+  --focus: #5eead4;
+  --info-bg: #06281c;
+  --info-border: #14532d;
+  --info-text: #a7f3d0;
+  --selection: #065f46;
+  --selection-foreground: #ecfdf5;
+}
+
+@theme inline {
+  --color-background: var(--background);
+  --color-foreground: var(--foreground);
+  --color-surface: var(--surface);
+  --color-surface-muted: var(--surface-muted);
+  --color-border: var(--border);
+  --color-primary: var(--primary);
+  --color-primary-foreground: var(--primary-foreground);
+  --color-accent: var(--accent);
+  --color-accent-foreground: var(--accent-foreground);
+  --color-muted-foreground: var(--muted-foreground);
+  --color-danger: var(--danger);
+  --color-warning: var(--warning);
+  --color-success: var(--success);
+  --color-info-bg: var(--info-bg);
+  --color-info-border: var(--info-border);
+  --color-info-text: var(--info-text);
+  --font-sans:
+    var(--font-noto-sans), ui-sans-serif, system-ui, -apple-system, "Segoe UI",
+    sans-serif;
+  --radius-card: var(--radius);
+}
+
+@layer base {
+  html {
+    color-scheme: light;
+  }
+
+  html.dark {
+    color-scheme: dark;
+  }
+
+  body {
+    background-color: var(--background);
+    color: var(--foreground);
+  }
+
+  h1,
+  h2,
+  h3 {
+    text-wrap: balance;
+  }
+
+  p {
+    text-wrap: pretty;
+  }
+
+  ::selection {
+    background-color: var(--selection);
+    color: var(--selection-foreground);
+  }
+
+  :focus-visible {
+    outline: 3px solid var(--focus);
+    outline-offset: 2px;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+    scroll-behavior: auto !important;
+  }
+}

@@ -1,0 +1,229 @@
+# AI Daily Plan Design
+
+**Status: IMPLEMENTED (core pipeline, deterministic engine, Zod & safety validation, labelled fallback) — PARTIALLY VERIFIED (live Gemini API call NOT VERIFIED; automated tests mock `fetch`).**
+
+The core AI pipeline is implemented in `src/lib/daily-plan-rules.ts`, `src/lib/gemini.ts`, `src/app/api/daily-plan/route.ts`, and `src/components/daily-plan-panel.tsx`. Items noted as _Not implemented_ below remain future enhancements.
+
+## Core principle
+
+**Code decides. AI explains.**
+
+Gemini is not the authority for environmental measurements, mathematical
+calculations, candidate-action selection, or safety policy.
+
+## Required pipeline
+
+```text
+Household profile
+       +
+Validated environmental facts
+       |
+       v
+Deterministic recommendation engine
+       |
+       v
+Approved candidate actions
+       |
+       v
+Gemini
+       |
+       v
+Zod validation
+       |
+       v
+Grounding validation
+       |
+       v
+Safety validation
+       |
+       v
+Validated daily plan
+```
+
+## Deterministic recommendation engine (Implemented)
+
+Implemented in `buildDeterministicPlan()` (`src/lib/daily-plan-rules.ts`). Rather than a separate 12-item catalog file, the engine deterministically computes `riskTier` (`low` | `moderate` | `high` | `unknown`), `approvedActionIds`, and baseline text for five sections (`morning`, `travel`, `outdoor`, `indoor`, `evening`) from validated Open-Meteo data and the household profile.
+
+Original Phase 3 catalog sketch (retained for reference; the implemented engine uses the 5-section deterministic builder above):
+
+- `shift_exercise_indoors`
+- `n95_for_open_commute`
+- `ventilate_in_best_window`
+- `close_windows_at_peak`
+- `run_purifier_or_diy_filter`
+- `cooking_ventilation`
+- `damp_mop_not_sweep`
+- `avoid_indoor_smoke_sources`
+- `public_transit`
+- `carpool`
+- `avoid_unnecessary_trip`
+- `no_idling`
+
+Each action must define:
+
+- Unique ID.
+- Section.
+- Applicable AQI conditions.
+- Household applicability.
+- Audience.
+- Guidance text.
+- Exposure/emission classification (`EXPOSURE`, `EMISSION`, `BOTH`).
+- Qualitative impact.
+- Safety restrictions.
+- Conflicting-action flags.
+- Source or guidance reference.
+
+The catalog must be reviewed against authoritative environmental and health
+guidance before use. An action that reduces emissions but increases an
+individual's exposure must be explicitly flagged. Never recommend a behaviour
+solely because it reduces CO2e.
+
+## Request boundary
+
+Send only:
+
+- Normalized household profile.
+- Validated environmental facts.
+- Freshness metadata.
+- Approved candidate actions.
+- Approved guidance context.
+
+Do not send unnecessary personal data, API secrets, raw localStorage dumps, or
+medical information. No medical information is collected.
+
+## Output schema (Implemented — simplified 5-section JSON)
+
+Implemented in `AiDailyPlanSchema` (`src/lib/gemini.ts`), which validates the five plain-text section keys (`morning`, `travel`, `outdoor`, `indoor`, `evening`, 12–450 chars each) plus `FORBIDDEN_PATTERNS`. The richer `headline` / `summary` / `members` / `swaps` / `tradeoffNote` envelope below was an early design sketch and is **not implemented**.
+
+```json
+{
+  "headline": "string",
+  "summary": "string",
+  "sections": {
+    "morning": [],
+    "travel": [],
+    "outdoor": [],
+    "indoor": [],
+    "evening": []
+  },
+  "members": {
+    "children": "string",
+    "adults": "string",
+    "elderly": "string"
+  },
+  "swaps": [],
+  "tradeoffNote": "string"
+}
+```
+
+Every returned action ID must exist in the approved candidate list.
+
+## Rejection rules
+
+Reject:
+
+- Unknown action IDs.
+- Unsupported measurements.
+- Invented pollutant values.
+- Invented percentages.
+- Invented CO2e savings.
+- Unsupported exposure reductions.
+- Invented distances.
+- Invented citations.
+- Unsupported medical outcomes.
+- Unsafe recommendations.
+
+Do not rely on digit filtering alone. Validate factual claims against structured
+input facts and approved recommendation guidance.
+
+## Rendering and prompt injection
+
+- Treat model output as untrusted content.
+- Render it as text. Never use `dangerouslySetInnerHTML`.
+- Keep system instructions separate from user data.
+- Never interpolate user-controlled content into system instructions.
+- No arbitrary tool execution, model-controlled network access, or model access
+  to server secrets.
+- The model cannot change safety policy.
+
+## Repair (Not implemented)
+
+_Status: Not implemented._ Currently, any Gemini HTTP, JSON, Zod, or safety failure falls back immediately to `buildDeterministicPlan()` without issuing a repair request.
+
+## Fallback (Implemented)
+
+Handle missing API key, invalid credentials, timeout, HTTP 429, HTTP 5xx, empty
+response, invalid JSON, schema failure, grounding failure, and unknown action ID.
+
+If AI fails, return a deterministic fallback plan and display:
+
+> AI unavailable — showing rule-based guidance.
+
+Never claim fallback content was generated by Gemini. Never cache invalid
+output.
+
+## Safety rules
+
+- Never diagnose disease.
+- Never prescribe medication or dosage.
+- Never promise protection or health outcomes.
+- Never invent individual medical conditions.
+- Never recommend outdoor exercise in dangerous air.
+- Never claim that plants meaningfully purify indoor air.
+- For chest pain, severe breathlessness, or fainting, recommend seeking urgent
+  medical care.
+- Use conservative environmental guidance.
+
+Provide concise guidance for children, adults, and elderly household members when
+relevant, without inventing different medical risks for individuals.
+
+## Transparency (Implemented for source, modelId, generatedAt, riskTier, action IDs, fallback status)
+
+Implemented fields in `DailyPlanResult` (`src/lib/daily-plan-rules.ts`):
+
+- `source` (`"gemini"` | `"fallback"`).
+- `modelId` (configured Gemini model ID when `source === "gemini"`, or `null` for fallback).
+- `generatedAt` (ISO timestamp of generation).
+- `riskTier`, `approvedActionIds`, `sections`, `safetyNotice`, `fallbackLabel`, and `snapshot`.
+
+Unimplemented items from the original design: `validationStatus` badge, prompt/engine version tags, and displaying sanitized input facts in a separate drawer.
+
+Never expose raw secrets or sensitive logs. Do not hardcode the model ID
+throughout the application; make it configurable server-side (`GEMINI_MODEL`).
+
+## Plan freshness and deduplication (Not implemented)
+
+_Status: Not implemented._ `POST /api/daily-plan` fetches air quality on each request (backed by the 10-minute Open-Meteo in-memory cache) rather than caching or deduplicating generated plans by profile/prompt version.
+
+## Cost and abuse controls (Partially implemented)
+
+Implemented: `maxOutputTokens: 700`, `GEMINI_TIMEOUT_MS = 8_000`, `MAX_BODY_BYTES = 8_192`, same-origin `POST` check, `Content-Type: application/json` check, and best-effort per-IP sliding-window rate limiting (`15` requests / `60s` in `src/lib/rate-limit.ts`).
+
+_Not implemented:_ shared global usage budget, daily AI request cap, concurrency limit, and emergency AI kill switch.
+
+Never rely on browser-side rate limits. In-memory limits are best-effort only on
+Vercel; production requires a durable shared limiter or platform controls.
+
+## Personalization test
+
+Test:
+
+- Profile A + lower AQI.
+- Profile A + higher AQI.
+- Profile B + lower AQI.
+- Profile B + higher AQI.
+
+The deterministic engine must produce meaningful differences where profile and
+environmental conditions warrant them. Different Gemini wording is not proof of
+personalization.
+
+## Phase 3 verification requirements
+
+- Actual Gemini request verified, or marked NOT VERIFIED.
+- Invalid outputs rejected.
+- Prompt injection tested.
+- Fallback works.
+- Personalization tested through the deterministic engine.
+- No unsupported numbers.
+- No stale plan shown as current.
+- Cost controls tested.

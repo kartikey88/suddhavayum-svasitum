@@ -1,0 +1,141 @@
+
+# PROJECT SCOPE SIMPLIFICATION — IMPORTANT
+
+We are simplifying śuddhavāyuṁ śvasitum from Phase 2 onward.
+
+The original specification contains excessive engineering complexity
+for the current project size, development resources and free-model
+coding workflow.
+
+The priority is to build a complete, reliable and maintainable
+application with four core features:
+
+1. Household onboarding.
+2. Air quality dashboard.
+3. AI-powered personalized daily plan.
+4. Estimated environmental impact tracker.
+
+## IMPORTANT RULES
+
+1. Do not add new product features.
+2. Do not introduce unnecessary dependencies.
+3. Do not introduce microservices, databases, authentication,
+   background workers or complex infrastructure.
+4. Keep the existing Next.js architecture.
+5. Use simple, readable TypeScript.
+6. Keep business logic separate from UI components.
+7. Prefer straightforward implementations over elaborate abstractions.
+8. Preserve essential security, privacy, accessibility and data accuracy.
+9. Do not remove a safety requirement merely to reduce code.
+10. Do not rewrite working Phase 1 code unnecessarily.
+
+## SIMPLIFIED PHASE 2 — AIR QUALITY
+
+Implement:
+- Open-Meteo geocoding.
+- Open-Meteo air-quality API.
+- PM2.5 and PM10.
+- A clearly labelled, appropriately sourced air-quality indicator.
+- Location and update timestamp.
+- Loading, error and unavailable states.
+- Modelled-data disclosure.
+- Basic caching where useful.
+
+Remove:
+- Complex historical data processing.
+- Multiple model comparison systems.
+- Elaborate freshness infrastructure.
+- Unnecessary environmental analytics.
+
+Do not invent readings or claim modelled values are ground
+monitoring station measurements.
+
+## SIMPLIFIED PHASE 3 — ONBOARDING AND AI PLAN
+
+Implement:
+- Original household onboarding fields.
+- LocalStorage persistence.
+- Editable household profile.
+- One straightforward Gemini API integration.
+- Server-side API key protection.
+- Validated AI response.
+- Simple rule-based fallback when AI is unavailable.
+- Personalized daily recommendations based on household
+  preferences and current air quality.
+
+Remove:
+- Multi-agent architecture.
+- Complex candidate-ranking engines.
+- Automatic repair requests.
+- Elaborate prompt versioning infrastructure.
+- Complicated recommendation caching systems.
+- Excessive AI observability infrastructure.
+
+Never allow AI to invent pollutant measurements, medical
+claims or unsupported environmental savings.
+
+## SIMPLIFIED PHASE 4 — IMPACT TRACKER
+
+Implement the four original actions:
+- Public transport.
+- Carpooling.
+- Avoided vehicle trip.
+- Energy saving.
+
+Implement:
+- Simple forms.
+- Transparent calculation formulas.
+- Documented emission factors and their sources.
+- Estimated CO2e labels.
+- Daily and weekly totals.
+- LocalStorage history.
+- Basic duplicate and invalid-entry prevention.
+
+Remove:
+- Advanced analytics.
+- Complex uncertainty simulation.
+- Elaborate reporting infrastructure.
+
+Never present estimates as measured or guaranteed savings.
+If a reliable factor is unavailable, clearly disclose the
+assumption rather than inventing a scientific source.
+
+## SIMPLIFIED PHASE 5 — TESTING AND FINALIZATION
+
+Focus testing on:
+- Main user journeys.
+- API success and failure.
+- Invalid inputs.
+- AI fallback.
+- Impact calculations.
+- LocalStorage recovery.
+- Mobile responsiveness.
+- Basic WCAG accessibility.
+- API key protection and security headers.
+
+Do not build unnecessarily large test suites or artificial
+benchmarking infrastructure.
+
+## DEVELOPMENT RULES
+
+- Implement one phase at a time.
+- Run relevant tests after each phase.
+- Fix genuine failures before proceeding.
+- Do not claim tests passed unless executed.
+- Review Git diff after implementation.
+- Update documentation only when useful.
+- Preserve existing user changes.
+- Ask before destructive changes.
+- Do not deploy without permission.
+
+## DEFINITION OF SUCCESS
+
+A complete, working application with four core features,
+accurate environmental information, useful AI recommendations,
+transparent impact calculations, a clean responsive interface
+and essential security.
+
+Prioritize correctness, simplicity and maintainability.
+
+Do not overengineer this project.
+STOP after completing each phase and wait for approval.
