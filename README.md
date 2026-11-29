@@ -11,6 +11,13 @@ All four core application features are implemented:
 3. **Personalized daily plan (`/today`, `POST /api/daily-plan`)** — Follows **“code decides, AI explains”**. Deterministic rules (`buildDeterministicPlan`) determine the air-risk tier and approved actions first. When `GEMINI_API_KEY` is configured server-side, Gemini explains only the pre-approved guidance and its JSON output is validated with Zod and forbidden-pattern checks. On any missing key, error, or invalid output, the route returns a deterministic fallback labelled `AI unavailable — showing rule-based guidance.` with `modelId: null`.
 4. **Environmental impact tracker (`/impact`)** — Local activity logging (`suddhavayum.impact.v1`) for public transport, carpooling, genuinely avoided vehicle trips, and electricity-saving actions. Separates transport `kg CO₂e` (UK DESNZ 2024 proxy factors) from electricity `kg CO₂` (CEA India FY 2024–25 and FY 2025–26 factors), preserves factor snapshots on historical records, and warns when a date falls outside verified CEA factor coverage.
 
+### Homepage overview (`/`)
+
+The homepage (`HomepageAqiDashboard`) provides an immediate modelled air-quality overview alongside navigation to the four features:
+
+- **Modelled AQI summary cards & hourly chart:** Displays current modelled AQI, PM2.5/PM10, forecast min/max range, model/retrieval timestamps, and an interactive 24-hour modelled hourly bar chart (`buildHourlyAqiSummary`).
+- **City selection:** Defaults to `New Delhi, Delhi, India` on first visit, centres on the saved household profile city when present, and persists homepage city searches in `sessionStorage` (`suddhavayum.homeCity.v1`).
+
 ## Routes
 
 | Route     | Purpose                                                     |
