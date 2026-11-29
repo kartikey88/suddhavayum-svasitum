@@ -150,9 +150,10 @@ test("household setup saves to localStorage, generates fallback plan on /today, 
   await page.getByLabel("City").fill("Bengaluru");
   await page.getByRole("button", { name: "Find city" }).click();
 
-  await expect(
-    page.getByText("Selected city: Bengaluru, Karnataka, India"),
-  ).toBeVisible();
+  await expect(page.getByLabel("City")).toHaveValue(
+    "Bengaluru, Karnataka, India",
+  );
+  await expect(page.getByText(/Selected city:/)).toHaveCount(0);
 
   await page.getByLabel("Household size").fill("4");
   await page.getByLabel("Children present in household").check();
@@ -364,19 +365,48 @@ test("daily plan shows missing hourly forecast warning and handles legacy respon
   ).toHaveCount(0);
 });
 
-test("setup city search handles disambiguation without false errors, preserves coordinates/timezone, and reports failed searches", async ({
+test("setup city search clears input on selection, shows selected city once, handles zero results, ignores stale failures, and saves selected coordinates", async ({
   page,
 }) => {
-  let failLookup = false;
-
   await page.route("**/api/geocode*", async (route) => {
-    if (failLookup) {
+    const url = new URL(route.request().url());
+    const q = url.searchParams.get("q") ?? "";
+
+    if (q === "SlowFailCity") {
+      await new Promise((resolve) => setTimeout(resolve, 250));
       await route.fulfill({
         status: 502,
         contentType: "application/json",
+        body: JSON.stringify({ error: "Stale upstream failure" }),
+      });
+      return;
+    }
+
+    if (q === "XyzNoSuchCity") {
+      await route.fulfill({
+        status: 200,
+        contentType: "application/json",
+        body: JSON.stringify({ locations: [] }),
+      });
+      return;
+    }
+
+    if (q === "Mumbai") {
+      await route.fulfill({
+        status: 200,
+        contentType: "application/json",
         body: JSON.stringify({
-          error:
-            "Location lookup is temporarily unavailable. Please try again later.",
+          locations: [
+            {
+              id: 1275339,
+              name: "Mumbai",
+              admin1: "Maharashtra",
+              country: "India",
+              latitude: 19.07,
+              longitude: 72.88,
+              timezone: "Asia/Kolkata",
+            },
+          ],
         }),
       });
       return;
@@ -427,28 +457,65 @@ test("setup city search handles disambiguation without false errors, preserves c
     page.getByRole("button", { name: "Delete my data" }),
   ).toHaveCount(0);
 
-  await page.getByLabel("City").fill("Delhi");
-  await page.getByRole("button", { name: "Find city" }).click();
+  const cityInput = page.getByPlaceholder("Enter city name...");
+  const findCityButton = page.getByRole("button", { name: "Find city" });
 
+  // 1-6. Search Delhi, select Delhi, India -> input shows selected city, no separate Selected city box, no false "No matching cities found"
+  await cityInput.fill("Delhi");
+  await findCityButton.click();
+  await expect(page.getByText(/Top matching cities \(2\)/)).toBeVisible();
+
+  await page.getByRole("button", { name: /Delhi.*Delhi, India/i }).click();
+  await expect(cityInput).toHaveValue("Delhi, Delhi, India");
+  await expect(page.getByText(/Selected city:/)).toHaveCount(0);
+  await expect(page.getByText(/Top matching cities/)).toHaveCount(0);
+  await expect(page.getByText("No matching cities found")).toHaveCount(0);
+
+  // 7. Search for and select another city (Mumbai) -> input updates
+  await cityInput.fill("Mumbai");
+  await findCityButton.click();
+  await expect(cityInput).toHaveValue("Mumbai, Maharashtra, India");
+  await expect(page.getByText(/Selected city:/)).toHaveCount(0);
+
+  // 8. Genuine zero-result search displays "No matching cities found" while preserving selectedCity (Mumbai)
+  await cityInput.fill("XyzNoSuchCity");
+  await findCityButton.click();
+  await expect(page.getByText("No matching cities found")).toBeVisible();
+
+  // 9. Stale failed request cannot overwrite a newer selection
+  await cityInput.fill("SlowFailCity");
+  await findCityButton.click();
+  await cityInput.fill("Delhi");
+  await findCityButton.click();
   await expect(page.getByText(/Top matching cities \(2\)/)).toBeVisible();
   await page.getByRole("button", { name: /Delhi.*Delhi, India/i }).click();
 
-  // Selecting a result preserves coordinates/timezone and does not show false "No matching cities found"
+  await page.waitForTimeout(350);
+  await expect(page.getByText("City lookup failed")).toHaveCount(0);
+  await expect(page.getByText("No matching cities found")).toHaveCount(0);
+  await expect(cityInput).toHaveValue("Delhi, Delhi, India");
+
+  // 10-11. Saving stores selectedCity + coordinates and switches to Delete my data
+  await page.getByRole("button", { name: "Save household profile" }).click();
+  await expect(page.getByText("Household profile saved")).toBeVisible();
   await expect(
-    page.getByText("Selected city: Delhi, Delhi, India"),
-  ).toBeVisible();
-  await expect(
-    page.getByText(/Coordinates: 28\.65°, 77\.23° · Asia\/Kolkata/),
-  ).toBeVisible();
-  await page.getByLabel("Household size").focus();
-  await expect(page.getByText(/No matching cities found/)).toHaveCount(0);
-  await expect(
-    page.getByText("Selected city: Delhi, Delhi, India"),
+    page.getByRole("button", { name: "Delete my data" }),
   ).toBeVisible();
 
-  // Genuine failed search shows error
-  failLookup = true;
-  await page.getByLabel("City").fill("Mumbai");
-  await page.getByRole("button", { name: "Find city" }).click();
-  await expect(page.getByText("City lookup failed")).toBeVisible();
+  const savedRaw = await page.evaluate(() =>
+    window.localStorage.getItem("suddhavayum.profile.v1"),
+  );
+  expect(savedRaw).toBeTruthy();
+  const saved = JSON.parse(String(savedRaw)) as {
+    city: {
+      name: string;
+      latitude: number;
+      longitude: number;
+      timezone?: string;
+    };
+  };
+  expect(saved.city.name).toBe("Delhi");
+  expect(saved.city.latitude).toBe(28.65);
+  expect(saved.city.longitude).toBe(77.23);
+  expect(saved.city.timezone).toBe("Asia/Kolkata");
 });

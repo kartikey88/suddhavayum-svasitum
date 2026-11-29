@@ -4,6 +4,7 @@ import {
   useCallback,
   useEffect,
   useMemo,
+  useRef,
   useState,
   useSyncExternalStore,
   type FormEvent,
@@ -169,7 +170,10 @@ export function HomepageAqiDashboard() {
   const [query, setQuery] = useState("");
   const [candidates, setCandidates] = useState<GeocodingLocation[]>([]);
   const [searching, setSearching] = useState(false);
-  const [hasSearched, setHasSearched] = useState(false);
+  const [noResults, setNoResults] = useState(false);
+
+  const searchRequestIdRef = useRef(0);
+  const searchAbortRef = useRef<AbortController | null>(null);
 
   const [snapshotState, setSnapshotState] = useState<{
     locationKey: string;
@@ -259,10 +263,25 @@ export function HomepageAqiDashboard() {
     };
   }, [activeLocation, activeLocationKey, retryCount, fetchAirQuality]);
 
+  function handleSelectCity(location: GeocodingLocation) {
+    searchRequestIdRef.current += 1;
+    searchAbortRef.current?.abort();
+    searchAbortRef.current = null;
+
+    writeSessionCity(location);
+    setQuery(formatLocationLabel(location));
+    setNoResults(false);
+    setErrorState(null);
+    setCandidates([]);
+    setSearching(false);
+  }
+
   async function handleSearch(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
     const trimmed = query.trim();
     if (trimmed.length < 2) {
+      setNoResults(false);
+      setCandidates([]);
       setErrorState({
         locationKey: null,
         message: "Enter at least 2 characters to search for a city.",
@@ -270,17 +289,41 @@ export function HomepageAqiDashboard() {
       return;
     }
 
+    const requestId = searchRequestIdRef.current + 1;
+    searchRequestIdRef.current = requestId;
+    searchAbortRef.current?.abort();
+    const controller = new AbortController();
+    searchAbortRef.current = controller;
+
     setSearching(true);
-    setHasSearched(true);
+    setNoResults(false);
     setErrorState(null);
     setCandidates([]);
 
     try {
       const params = new URLSearchParams({ q: trimmed });
-      const response = await fetch(`/api/geocode?${params.toString()}`);
+      const langMatch =
+        typeof navigator !== "undefined" && navigator.language
+          ? navigator.language.match(/[-_]([A-Za-z]{2})$/)
+          : null;
+      if (langMatch?.[1]) {
+        params.set("country", langMatch[1].toUpperCase());
+      }
+
+      const response = await fetch(`/api/geocode?${params.toString()}`, {
+        signal: controller.signal,
+      });
       const data = (await response.json()) as GeocodeApiResponse;
 
+      if (
+        controller.signal.aborted ||
+        requestId !== searchRequestIdRef.current
+      ) {
+        return;
+      }
+
       if (!response.ok) {
+        setNoResults(false);
         setErrorState({
           locationKey: null,
           message: data.error ?? "Unable to search for that city.",
@@ -289,17 +332,31 @@ export function HomepageAqiDashboard() {
       }
 
       const results = data.locations ?? [];
-      setCandidates(results);
-      if (results.length === 1 && results[0]) {
-        writeSessionCity(results[0]);
+      if (results.length === 0) {
+        setCandidates([]);
+        setNoResults(true);
+      } else if (results.length === 1 && results[0]) {
+        handleSelectCity(results[0]);
+      } else {
+        setNoResults(false);
+        setCandidates(results);
       }
     } catch {
+      if (
+        controller.signal.aborted ||
+        requestId !== searchRequestIdRef.current
+      ) {
+        return;
+      }
+      setNoResults(false);
       setErrorState({
         locationKey: null,
         message: "Network error while searching for cities. Please try again.",
       });
     } finally {
-      setSearching(false);
+      if (requestId === searchRequestIdRef.current) {
+        setSearching(false);
+      }
     }
   }
 
@@ -366,7 +423,10 @@ export function HomepageAqiDashboard() {
             id="home-dashboard-city-search"
             type="text"
             value={query}
-            onChange={(event) => setQuery(event.target.value)}
+            onChange={(event) => {
+              setQuery(event.target.value);
+              setNoResults(false);
+            }}
             placeholder="Search city (e.g., Bengaluru, Delhi, Pune)"
             autoComplete="off"
             className="min-w-0 flex-1 rounded-md border border-border bg-background px-3 py-2 text-sm text-foreground placeholder:text-muted-foreground"
@@ -392,10 +452,7 @@ export function HomepageAqiDashboard() {
                   <li key={location.id}>
                     <button
                       type="button"
-                      onClick={() => {
-                        writeSessionCity(location);
-                        setCandidates([]);
-                      }}
+                      onClick={() => handleSelectCity(location)}
                       aria-pressed={isSelected}
                       className="w-full rounded-md border border-border bg-surface px-3 py-2 text-left text-xs hover:bg-surface-muted"
                     >
@@ -414,10 +471,7 @@ export function HomepageAqiDashboard() {
           </div>
         ) : null}
 
-        {hasSearched &&
-        !searching &&
-        !errorMessage &&
-        candidates.length === 0 ? (
+        {noResults && !searching && !errorMessage && candidates.length === 0 ? (
           <div className="mt-4">
             <StatusMessage variant="info" title="No matching cities found">
               Try a broader city name or check spelling.

@@ -123,6 +123,8 @@ test("homepage AQI dashboard renders summary cards, hourly chart, city switching
   await page
     .getByRole("button", { name: /Bengaluru, Karnataka, India/ })
     .click();
+  await expect(page.getByText(/Multiple cities matched/)).toHaveCount(0);
+  await expect(page.getByText("No matching cities found")).toHaveCount(0);
 
   // Error state + retry
   await expect(page.getByText("Air quality data unavailable")).toBeVisible();
@@ -240,5 +242,129 @@ test("homepage AQI dashboard centres on saved household profile city from localS
   ).toBeVisible();
   await expect(
     page.getByText("Pune, Maharashtra, India", { exact: true }),
+  ).toBeVisible();
+});
+
+test("homepage city search clears no-results on selection, handles genuine zero results, and ignores stale failed requests", async ({
+  page,
+}) => {
+  await page.route("**/api/air-quality*", async (route) => {
+    const url = new URL(route.request().url());
+    const lat = Number(url.searchParams.get("lat"));
+    const isDelhi = Math.abs(lat - 28.65) < 0.2;
+    await route.fulfill({
+      status: 200,
+      contentType: "application/json",
+      body: JSON.stringify({
+        latitude: lat || 28.6139,
+        longitude: 77.23,
+        timezone: "Asia/Kolkata",
+        providerTime: "2026-11-29T12:00",
+        fetchedAt: "2026-11-29T06:30:00.000Z",
+        cacheStatus: "LIVE",
+        current: {
+          pm25: isDelhi ? 142.0 : 95.0,
+          pm10: 180.0,
+          usAqi: isDelhi ? 196 : 171,
+          europeanAqi: 88,
+        },
+        hourly: [],
+        attribution: "Air quality data by Open-Meteo.com (CAMS)",
+        disclosure:
+          "Air quality values are modelled estimates, not readings from a local ground monitoring station.",
+      }),
+    });
+  });
+
+  await page.route("**/api/geocode*", async (route) => {
+    const url = new URL(route.request().url());
+    const q = url.searchParams.get("q") ?? "";
+
+    if (q === "SlowFailCity") {
+      await new Promise((resolve) => setTimeout(resolve, 250));
+      await route.fulfill({
+        status: 502,
+        contentType: "application/json",
+        body: JSON.stringify({ error: "Stale upstream failure" }),
+      });
+      return;
+    }
+
+    if (q === "XyzNoSuchCity") {
+      await route.fulfill({
+        status: 200,
+        contentType: "application/json",
+        body: JSON.stringify({ locations: [] }),
+      });
+      return;
+    }
+
+    await route.fulfill({
+      status: 200,
+      contentType: "application/json",
+      body: JSON.stringify({
+        locations: [
+          {
+            id: 1273294,
+            name: "Delhi",
+            admin1: "Delhi",
+            country: "India",
+            latitude: 28.65,
+            longitude: 77.23,
+            timezone: "Asia/Kolkata",
+          },
+          {
+            id: 5114824,
+            name: "Delhi",
+            admin1: "New York",
+            country: "United States",
+            latitude: 42.27,
+            longitude: -74.91,
+            timezone: "America/New_York",
+          },
+        ],
+      }),
+    });
+  });
+
+  await page.goto("/");
+  await waitForHydration(page);
+
+  const searchInput = page.getByLabel("Search city for air-quality summary");
+  const searchButton = page.getByRole("button", { name: "Search city" });
+
+  // 1. Search Delhi, select Delhi, India -> results close, dashboard updates, no false "No matching cities found"
+  await searchInput.fill("Delhi");
+  await searchButton.click();
+  await expect(page.getByText(/Multiple cities matched \(2\)/)).toBeVisible();
+
+  await page.getByRole("button", { name: /Delhi, Delhi, India/ }).click();
+  await expect(page.getByText(/Multiple cities matched/)).toHaveCount(0);
+  await expect(page.getByText("No matching cities found")).toHaveCount(0);
+  await expect(
+    page.getByText("Showing modelled Open-Meteo data for Delhi, Delhi, India."),
+  ).toBeVisible();
+  await expect(page.getByText("196")).toBeVisible();
+
+  // 2. Genuine zero-result search displays "No matching cities found"
+  await searchInput.fill("XyzNoSuchCity");
+  await searchButton.click();
+  await expect(page.getByText("No matching cities found")).toBeVisible();
+
+  // 3. Stale failed request cannot overwrite a newer search/selection
+  await searchInput.fill("SlowFailCity");
+  await searchButton.click();
+
+  await searchInput.fill("Delhi");
+  await searchButton.click();
+  await expect(page.getByText(/Multiple cities matched \(2\)/)).toBeVisible();
+  await page.getByRole("button", { name: /Delhi, Delhi, India/ }).click();
+
+  // Wait past SlowFailCity's 250ms delay to confirm stale failure is ignored
+  await page.waitForTimeout(350);
+  await expect(page.getByText("Stale upstream failure")).toHaveCount(0);
+  await expect(page.getByText("No matching cities found")).toHaveCount(0);
+  await expect(
+    page.getByText("Showing modelled Open-Meteo data for Delhi, Delhi, India."),
   ).toBeVisible();
 });

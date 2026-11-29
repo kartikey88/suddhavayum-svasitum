@@ -110,7 +110,7 @@ function HouseholdSetupFormFields({
     initialProfile?.city ?? null,
   );
   const [searchingCity, setSearchingCity] = useState(false);
-  const [citySearched, setCitySearched] = useState(false);
+  const [noResults, setNoResults] = useState(false);
 
   const searchRequestIdRef = useRef(0);
   const searchAbortRef = useRef<AbortController | null>(null);
@@ -160,7 +160,7 @@ function HouseholdSetupFormFields({
     setSelectedCity(location);
     setCityQuery(formatLocationLabel(location));
     setCityResults([]);
-    setCitySearched(false);
+    setNoResults(false);
     setSearchingCity(false);
     setStatus(null);
   }
@@ -169,7 +169,7 @@ function HouseholdSetupFormFields({
     const trimmed = cityQuery.trim();
     if (trimmed.length < 2) {
       setCityResults([]);
-      setCitySearched(false);
+      setNoResults(false);
       setStatus({
         variant: "error",
         title: "City name required",
@@ -185,7 +185,7 @@ function HouseholdSetupFormFields({
     searchAbortRef.current = controller;
 
     setSearchingCity(true);
-    setCitySearched(false);
+    setNoResults(false);
     setCityResults([]);
     setStatus(null);
 
@@ -209,7 +209,7 @@ function HouseholdSetupFormFields({
       }
 
       if (!response.ok) {
-        setCitySearched(false);
+        setNoResults(false);
         setStatus({
           variant: "error",
           title: "City lookup failed",
@@ -219,17 +219,14 @@ function HouseholdSetupFormFields({
       }
 
       const results = data.locations ?? [];
-      setCityResults(results);
-      setCitySearched(true);
-
-      if (results.length === 1 && results[0]) {
+      if (results.length === 0) {
+        setCityResults([]);
+        setNoResults(true);
+      } else if (results.length === 1 && results[0]) {
         handleSelectCity(results[0]);
-      } else if (results.length === 0) {
-        setStatus({
-          variant: "info",
-          title: "No matching cities found",
-          message: "Try a broader city name or include the country.",
-        });
+      } else {
+        setNoResults(false);
+        setCityResults(results);
       }
     } catch {
       if (
@@ -238,7 +235,7 @@ function HouseholdSetupFormFields({
       ) {
         return;
       }
-      setCitySearched(false);
+      setNoResults(false);
       setStatus({
         variant: "error",
         title: "Network error",
@@ -329,7 +326,7 @@ function HouseholdSetupFormFields({
     setCityQuery("");
     setCityResults([]);
     setSelectedCity(null);
-    setCitySearched(false);
+    setNoResults(false);
     setSearchingCity(false);
     setHouseholdSize("2");
     setHasChildren(false);
@@ -377,13 +374,10 @@ function HouseholdSetupFormFields({
                   const nextValue = event.target.value;
                   setCityQuery(nextValue);
                   setCityResults([]);
-                  setCitySearched(false);
-                  if (status?.title === "No matching cities found") {
-                    setStatus(null);
-                  }
+                  setNoResults(false);
                 }}
                 onKeyDown={handleCityInputKeyDown}
-                placeholder="e.g., Bengaluru, Delhi, Pune"
+                placeholder="Enter city name..."
                 autoComplete="off"
                 className="min-w-0 flex-1 rounded-md border border-border bg-background px-3.5 py-2.5 text-sm text-foreground placeholder:text-muted-foreground"
               />
@@ -396,19 +390,6 @@ function HouseholdSetupFormFields({
                 {searchingCity ? "Searching…" : "Find city"}
               </button>
             </div>
-
-            {selectedCity ? (
-              <div className="rounded-md border border-accent/30 bg-accent/10 px-3.5 py-2.5">
-                <p className="text-xs font-semibold text-accent">
-                  Selected city: {formatLocationLabel(selectedCity)}
-                </p>
-                <p className="mt-0.5 text-xs text-muted-foreground">
-                  Coordinates: {selectedCity.latitude.toFixed(2)}°,{" "}
-                  {selectedCity.longitude.toFixed(2)}°
-                  {selectedCity.timezone ? ` · ${selectedCity.timezone}` : ""}
-                </p>
-              </div>
-            ) : null}
 
             {cityResults.length > 1 ? (
               <div className="rounded-md border border-border bg-background p-3">
@@ -447,10 +428,10 @@ function HouseholdSetupFormFields({
               </div>
             ) : null}
 
-            {citySearched && !searchingCity && cityResults.length === 0 ? (
-              <p className="text-xs text-muted-foreground">
-                No matching cities found for &ldquo;{cityQuery.trim()}&rdquo;.
-              </p>
+            {noResults && !searchingCity && cityResults.length === 0 ? (
+              <StatusMessage variant="info" title="No matching cities found">
+                Try a broader city name or include the country.
+              </StatusMessage>
             ) : null}
           </div>
 
