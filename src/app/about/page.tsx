@@ -8,14 +8,6 @@ export const metadata: Metadata = {
   title: "About the method",
 };
 
-const phaseStatus = [
-  { phase: "Phase 1 — Foundation", status: "Implemented" },
-  { phase: "Phase 2 — Environmental data", status: "Implemented" },
-  { phase: "Phase 3 — Household setup & AI daily plan", status: "Implemented" },
-  { phase: "Phase 4 — Impact tracker", status: "Implemented" },
-  { phase: "Phase 5 — Final quality review", status: "Implemented" },
-];
-
 export default function AboutPage() {
   return (
     <Container className="py-10 sm:py-14">
@@ -133,43 +125,6 @@ export default function AboutPage() {
               account.
             </p>
           </div>
-        </section>
-
-        <section aria-labelledby="status-heading">
-          <h2 id="status-heading" className="text-2xl font-bold tracking-tight">
-            Project status
-          </h2>
-          <div className="mt-4 overflow-x-auto">
-            <table className="w-full border-collapse text-left text-sm">
-              <caption className="sr-only">
-                Implementation status by project phase
-              </caption>
-              <thead>
-                <tr className="border-b border-border">
-                  <th scope="col" className="py-2 pr-4 font-semibold">
-                    Phase
-                  </th>
-                  <th scope="col" className="py-2 font-semibold">
-                    Status
-                  </th>
-                </tr>
-              </thead>
-              <tbody>
-                {phaseStatus.map((row) => (
-                  <tr key={row.phase} className="border-b border-border">
-                    <td className="py-2 pr-4">{row.phase}</td>
-                    <td className="py-2">{row.status}</td>
-                  </tr>
-                ))}
-              </tbody>
-            </table>
-          </div>
-          <p className="mt-3 text-sm text-muted-foreground">
-            All four core features (household setup, Open-Meteo air-quality
-            dashboard, deterministic/Gemini daily plan, and environmental impact
-            tracker) are implemented. Live upstream API calls and production
-            deployment are not verified by the automated test suite.
-          </p>
         </section>
       </div>
 

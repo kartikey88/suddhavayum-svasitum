@@ -14,6 +14,28 @@ for (const route of ROUTES) {
     const runtime = monitorRuntime(page);
     await installCspMonitor(page);
 
+    if (route === "/") {
+      await page.route("**/api/air-quality*", async (r) => {
+        await r.fulfill({
+          status: 200,
+          contentType: "application/json",
+          body: JSON.stringify({
+            latitude: 28.6139,
+            longitude: 77.209,
+            timezone: "Asia/Kolkata",
+            providerTime: "2026-11-29T12:00",
+            fetchedAt: "2026-11-29T06:30:00.000Z",
+            cacheStatus: "LIVE",
+            current: { pm25: 120, pm10: 180, usAqi: 184, europeanAqi: 85 },
+            hourly: [],
+            attribution: "Air quality data by Open-Meteo.com (CAMS)",
+            disclosure:
+              "Air quality values are modelled estimates, not readings from a local ground monitoring station.",
+          }),
+        });
+      });
+    }
+
     const response = await page.goto(route);
 
     expect(response?.status()).toBe(200);

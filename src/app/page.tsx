@@ -3,6 +3,7 @@ import { ButtonLink } from "@/components/button-link";
 import { Card } from "@/components/card";
 import { Container } from "@/components/container";
 import { FeatureCard } from "@/components/feature-card";
+import { HomepageAqiDashboard } from "@/components/homepage-aqi-dashboard";
 import { PageIntro } from "@/components/page-intro";
 import { StatusMessage } from "@/components/status-message";
 import { ROUTES, SITE_NAME } from "@/lib/site";
@@ -34,6 +35,8 @@ export default function HomePage() {
           fallback), and the estimated impact tracker are ready to use.
         </StatusMessage>
       </div>
+
+      <HomepageAqiDashboard />
 
       <section aria-labelledby="features-heading" className="mt-12">
         <h2 id="features-heading" className="text-2xl font-bold tracking-tight">

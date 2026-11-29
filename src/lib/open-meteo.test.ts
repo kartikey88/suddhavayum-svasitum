@@ -1,10 +1,11 @@
 import { afterEach, describe, expect, it, vi } from "vitest";
-import { formatLocationLabel } from "./air-quality-types";
+import { formatLocationLabel, resolveAqiVisual } from "./air-quality-types";
 import {
   AirQualityQuerySchema,
   categorizeEuropeanAqi,
   categorizeUsAqi,
   clearAirQualityCache,
+  describeCamsDomainSelection,
   fetchAirQualitySnapshot,
   fetchGeocodingLocations,
   GeocodeQuerySchema,
@@ -195,5 +196,49 @@ describe("formatLocationLabel", () => {
         longitude: 77.21,
       }),
     ).toBe("Delhi");
+  });
+});
+
+describe("resolveAqiVisual", () => {
+  it("maps US AQI bands to accurate categories and marker classes including purple and magenta", () => {
+    expect(resolveAqiVisual({ usAqi: 42, europeanAqi: 20 })).toMatchObject({
+      band: "good",
+      scale: "US AQI",
+      value: 42,
+      markerClass: "aqi-marker--good",
+    });
+    expect(resolveAqiVisual({ usAqi: 175, europeanAqi: null })).toMatchObject({
+      band: "unhealthy",
+      markerClass: "aqi-marker--unhealthy",
+    });
+    expect(resolveAqiVisual({ usAqi: 235, europeanAqi: null })).toMatchObject({
+      band: "very-unhealthy",
+      markerClass: "aqi-marker--very-unhealthy",
+    });
+    expect(resolveAqiVisual({ usAqi: 340, europeanAqi: null })).toMatchObject({
+      band: "hazardous",
+      markerClass: "aqi-marker--hazardous",
+    });
+  });
+
+  it("falls back to European AQI and handles missing values", () => {
+    expect(resolveAqiVisual({ usAqi: null, europeanAqi: 85 })).toMatchObject({
+      band: "very-unhealthy",
+      scale: "European AQI",
+      value: 85,
+    });
+    expect(resolveAqiVisual({ usAqi: null, europeanAqi: null })).toMatchObject({
+      band: "unknown",
+      scale: "Unavailable",
+      value: null,
+    });
+  });
+});
+
+describe("describeCamsDomainSelection", () => {
+  it("documents CAMS Global outside Europe and CAMS European within European bounds", () => {
+    expect(describeCamsDomainSelection(12.97, 77.59)).toContain("CAMS Global");
+    expect(describeCamsDomainSelection(12.97, 77.59)).not.toContain("11 km");
+    expect(describeCamsDomainSelection(48.85, 2.35)).toContain("CAMS European");
   });
 });

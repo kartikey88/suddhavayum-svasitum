@@ -115,3 +115,32 @@
     scroll-behavior: auto !important;
   }
 }
+
+/* AQI category badge colors (CSP-safe, no inline styles) */
+.aqi-marker--good {
+  background-color: #059669;
+}
+
+.aqi-marker--moderate {
+  background-color: #d97706;
+}
+
+.aqi-marker--sensitive {
+  background-color: #ea580c;
+}
+
+.aqi-marker--unhealthy {
+  background-color: #dc2626;
+}
+
+.aqi-marker--very-unhealthy {
+  background-color: #9333ea;
+}
+
+.aqi-marker--hazardous {
+  background-color: #be185d;
+}
+
+.aqi-marker--unknown {
+  background-color: #475569;
+}

@@ -3,6 +3,23 @@ export const MODELLED_DATA_DISCLOSURE =
 export const OPEN_METEO_ATTRIBUTION =
   "Air quality data by Open-Meteo.com (CAMS)";
 
+/**
+ * Open-Meteo `domains=auto` does not expose a domain field in the response.
+ * Document the applicable CAMS domain from provider bounds without inventing
+ * unverified precision.
+ */
+export function describeCamsDomainSelection(
+  latitude: number,
+  longitude: number,
+): string {
+  const inEuropeanBounds =
+    latitude >= 30 && latitude <= 72 && longitude >= -25 && longitude <= 45;
+  if (inEuropeanBounds) {
+    return "Model domain: automatically selected by Open-Meteo (domains=auto) — CAMS European (~0.1° / ~11 km within European bounds; CAMS Global ~0.4° / ~40–45 km outside).";
+  }
+  return "Model domain: automatically selected by Open-Meteo (domains=auto) — CAMS Global (~0.4° / ~40–45 km spatial resolution, 3-hourly base output) outside European bounds.";
+}
+
 export type GeocodingLocation = {
   id: number;
   name: string;
@@ -44,6 +61,162 @@ export type AirQualitySnapshot = {
   attribution: string;
   disclosure: string;
 };
+
+export type AqiBandKey =
+  | "good"
+  | "moderate"
+  | "sensitive"
+  | "unhealthy"
+  | "very-unhealthy"
+  | "hazardous"
+  | "unknown";
+
+export type AqiVisual = {
+  band: AqiBandKey;
+  label: string;
+  scale: "US AQI" | "European AQI" | "Unavailable";
+  value: number | null;
+  markerClass: string;
+  barFill: string;
+};
+
+export function resolveAqiVisual(input: {
+  usAqi: number | null;
+  europeanAqi: number | null;
+}): AqiVisual {
+  if (input.usAqi !== null) {
+    const val = Math.round(input.usAqi);
+    if (val <= 50) {
+      return {
+        band: "good",
+        label: "Good",
+        scale: "US AQI",
+        value: val,
+        markerClass: "aqi-marker--good",
+        barFill: "#10b981",
+      };
+    }
+    if (val <= 100) {
+      return {
+        band: "moderate",
+        label: "Moderate",
+        scale: "US AQI",
+        value: val,
+        markerClass: "aqi-marker--moderate",
+        barFill: "#f59e0b",
+      };
+    }
+    if (val <= 150) {
+      return {
+        band: "sensitive",
+        label: "Unhealthy for Sensitive Groups",
+        scale: "US AQI",
+        value: val,
+        markerClass: "aqi-marker--sensitive",
+        barFill: "#f97316",
+      };
+    }
+    if (val <= 200) {
+      return {
+        band: "unhealthy",
+        label: "Unhealthy",
+        scale: "US AQI",
+        value: val,
+        markerClass: "aqi-marker--unhealthy",
+        barFill: "#ef4444",
+      };
+    }
+    if (val <= 300) {
+      return {
+        band: "very-unhealthy",
+        label: "Very Unhealthy",
+        scale: "US AQI",
+        value: val,
+        markerClass: "aqi-marker--very-unhealthy",
+        barFill: "#a855f7",
+      };
+    }
+    return {
+      band: "hazardous",
+      label: "Hazardous",
+      scale: "US AQI",
+      value: val,
+      markerClass: "aqi-marker--hazardous",
+      barFill: "#db2777",
+    };
+  }
+
+  if (input.europeanAqi !== null) {
+    const val = Math.round(input.europeanAqi);
+    if (val <= 20) {
+      return {
+        band: "good",
+        label: "Good",
+        scale: "European AQI",
+        value: val,
+        markerClass: "aqi-marker--good",
+        barFill: "#10b981",
+      };
+    }
+    if (val <= 40) {
+      return {
+        band: "good",
+        label: "Fair",
+        scale: "European AQI",
+        value: val,
+        markerClass: "aqi-marker--good",
+        barFill: "#10b981",
+      };
+    }
+    if (val <= 60) {
+      return {
+        band: "moderate",
+        label: "Moderate",
+        scale: "European AQI",
+        value: val,
+        markerClass: "aqi-marker--moderate",
+        barFill: "#f59e0b",
+      };
+    }
+    if (val <= 80) {
+      return {
+        band: "unhealthy",
+        label: "Poor",
+        scale: "European AQI",
+        value: val,
+        markerClass: "aqi-marker--unhealthy",
+        barFill: "#ef4444",
+      };
+    }
+    if (val <= 100) {
+      return {
+        band: "very-unhealthy",
+        label: "Very Poor",
+        scale: "European AQI",
+        value: val,
+        markerClass: "aqi-marker--very-unhealthy",
+        barFill: "#a855f7",
+      };
+    }
+    return {
+      band: "hazardous",
+      label: "Extremely Poor",
+      scale: "European AQI",
+      value: val,
+      markerClass: "aqi-marker--hazardous",
+      barFill: "#db2777",
+    };
+  }
+
+  return {
+    band: "unknown",
+    label: "Unavailable",
+    scale: "Unavailable",
+    value: null,
+    markerClass: "aqi-marker--unknown",
+    barFill: "#64748b",
+  };
+}
 
 export type AqiCategory = {
   label: string;

@@ -10,6 +10,7 @@ import {
 export {
   categorizeEuropeanAqi,
   categorizeUsAqi,
+  describeCamsDomainSelection,
   MODELLED_DATA_DISCLOSURE,
   OPEN_METEO_ATTRIBUTION,
   type AirQualitySnapshot,

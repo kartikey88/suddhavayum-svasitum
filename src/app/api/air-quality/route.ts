@@ -43,6 +43,7 @@ export async function GET(request: Request) {
       parsed.data.lat,
       parsed.data.lon,
     );
+
     return NextResponse.json(snapshot, {
       headers: { "Cache-Control": "no-store" },
     });
