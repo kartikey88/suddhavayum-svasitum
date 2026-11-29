@@ -4,7 +4,11 @@ import { useMemo, useState, useSyncExternalStore } from "react";
 import { ButtonLink } from "@/components/button-link";
 import { Card } from "@/components/card";
 import { StatusMessage } from "@/components/status-message";
-import type { DailyPlanResult } from "@/lib/daily-plan-rules";
+import type {
+  DailyPlanResult,
+  PrecautionCategory,
+  PrecautionPriority,
+} from "@/lib/daily-plan-rules";
 import {
   COMMUTE_LABELS,
   COOKING_METHOD_LABELS,
@@ -15,8 +19,45 @@ import {
 import { ROUTES } from "@/lib/site";
 import { STORAGE_KEYS } from "@/lib/storage";
 
-type DailyPlanApiResponse = DailyPlanResult & {
+type DailyPlanApiResponse = Omit<
+  DailyPlanResult,
+  "precautions" | "dataStatus" | "aqiSystem"
+> & {
+  precautions?: DailyPlanResult["precautions"];
+  dataStatus?: DailyPlanResult["dataStatus"];
+  aqiSystem?: DailyPlanResult["aqiSystem"];
   error?: string;
+};
+
+const PRECAUTION_CATEGORIES: Array<{
+  key: PrecautionCategory;
+  label: string;
+}> = [
+  { key: "outdoor_safety", label: "Outdoor Safety" },
+  { key: "exercise_activity", label: "Exercise & Activity" },
+  { key: "mask_protection", label: "Mask & Protection" },
+  { key: "food_hydration", label: "Food & Hydration" },
+  { key: "family_precautions", label: "Family Precautions" },
+];
+
+const PRIORITY_STYLES: Record<
+  PrecautionPriority,
+  { label: string; badgeClass: string }
+> = {
+  high: {
+    label: "High priority",
+    badgeClass:
+      "border border-red-700/30 bg-red-600/15 text-red-900 dark:border-red-400/40 dark:bg-red-500/20 dark:text-red-100",
+  },
+  medium: {
+    label: "Medium priority",
+    badgeClass:
+      "border border-amber-700/30 bg-amber-500/15 text-amber-950 dark:border-amber-400/40 dark:bg-amber-500/20 dark:text-amber-100",
+  },
+  standard: {
+    label: "Standard",
+    badgeClass: "border border-border bg-surface-muted text-foreground",
+  },
 };
 
 function formatGeneratedTimestamp(iso: string | undefined): string | null {
@@ -70,7 +111,7 @@ export function DailyPlanPanel() {
   );
   const [loading, setLoading] = useState(false);
   const [errorMessage, setErrorMessage] = useState<string | null>(null);
-  const [plan, setPlan] = useState<DailyPlanResult | null>(null);
+  const [plan, setPlan] = useState<DailyPlanApiResponse | null>(null);
 
   async function handleGeneratePlan() {
     if (!profile) return;
@@ -182,7 +223,11 @@ export function DailyPlanPanel() {
             <p>
               Deterministic rules selected approved actions for a{" "}
               <span className="font-semibold">{plan.riskTier}</span> modelled
-              air-risk level in {profile.city.name}.
+              air-risk level in {profile.city.name}
+              {plan.aqiSystem && plan.aqiSystem !== "Unavailable"
+                ? ` (${plan.aqiSystem})`
+                : ""}
+              .
             </p>
             <p className="mt-1 text-xs opacity-90">
               {plan.source === "gemini" && plan.modelId
@@ -193,6 +238,14 @@ export function DailyPlanPanel() {
                 : ""}
             </p>
           </StatusMessage>
+
+          {plan.dataStatus &&
+          (plan.dataStatus.currentStatus !== "fresh" ||
+            plan.dataStatus.hourlyStatus !== "available") ? (
+            <StatusMessage variant="warning" title="Data freshness & coverage">
+              {plan.dataStatus.summary}
+            </StatusMessage>
+          ) : null}
 
           <div className="grid gap-4 md:grid-cols-2">
             {SECTION_META.map(({ key, label }) => (
@@ -206,6 +259,66 @@ export function DailyPlanPanel() {
               </Card>
             ))}
           </div>
+
+          {plan.precautions && plan.precautions.length > 0 ? (
+            <section
+              aria-labelledby="todays-precautions-heading"
+              className="space-y-4 pt-2"
+            >
+              <div>
+                <h3
+                  id="todays-precautions-heading"
+                  className="text-lg font-bold tracking-tight text-foreground"
+                >
+                  Today&apos;s Precautions
+                </h3>
+                <p className="mt-1 text-xs text-muted-foreground">
+                  Prioritized household guidance grounded in your saved profile,
+                  latest Open-Meteo readings, and hourly forecast.
+                </p>
+              </div>
+              <div className="grid gap-4 md:grid-cols-2">
+                {PRECAUTION_CATEGORIES.map(({ key, label }) => {
+                  const items = (plan.precautions ?? []).filter(
+                    (item) => item.category === key,
+                  );
+                  if (items.length === 0) return null;
+                  return (
+                    <Card key={key}>
+                      <h4 className="text-base font-semibold text-foreground">
+                        {label}
+                      </h4>
+                      <ul className="mt-3 space-y-3">
+                        {items.map((item) => {
+                          const priorityStyle = PRIORITY_STYLES[item.priority];
+                          return (
+                            <li
+                              key={item.id}
+                              className="rounded-md border border-border bg-background p-3"
+                            >
+                              <div className="flex flex-wrap items-center justify-between gap-2">
+                                <span
+                                  className={`inline-flex rounded-full px-2 py-0.5 text-xs font-semibold ${priorityStyle.badgeClass}`}
+                                >
+                                  {priorityStyle.label}
+                                </span>
+                              </div>
+                              <p className="mt-2 text-sm font-medium text-foreground">
+                                {item.recommendation}
+                              </p>
+                              <p className="mt-1 text-xs text-muted-foreground">
+                                Reason: {item.reason}
+                              </p>
+                            </li>
+                          );
+                        })}
+                      </ul>
+                    </Card>
+                  );
+                })}
+              </div>
+            </section>
+          ) : null}
 
           <StatusMessage variant="info" title="Safety notice">
             {plan.safetyNotice}

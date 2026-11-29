@@ -58,14 +58,15 @@ afterEach(() => {
 });
 
 describe("AiDailyPlanSchema", () => {
-  it("rejects URLs, HTML, and disallowed medical/plant claims", () => {
-    const valid = {
-      morning: "Check modelled particulate levels before opening windows.",
-      travel: "Use public transit along main corridors where convenient.",
-      outdoor: "Moderate walks are fine today with short breaks indoors.",
-      indoor: "Damp-mop floors instead of dry sweeping to limit indoor dust.",
-      evening: "Close windows if evening roadside traffic increases nearby.",
-    };
+  const valid = {
+    morning: "Check modelled particulate levels before opening windows.",
+    travel: "Use public transit along main corridors where convenient.",
+    outdoor: "Moderate walks are fine today with short breaks indoors.",
+    indoor: "Damp-mop floors instead of dry sweeping to limit indoor dust.",
+    evening: "Close windows if evening roadside traffic increases nearby.",
+  };
+
+  it("rejects URLs, HTML, and disallowed medical, plant, detox, guarantee, or CPCB claims", () => {
     expect(AiDailyPlanSchema.safeParse(valid).success).toBe(true);
     expect(
       AiDailyPlanSchema.safeParse({
@@ -85,11 +86,41 @@ describe("AiDailyPlanSchema", () => {
         evening: "<script>alert(1)</script> Close windows tonight.",
       }).success,
     ).toBe(false);
+    expect(
+      AiDailyPlanSchema.safeParse({
+        ...valid,
+        indoor: "Drink green juice to detoxify your lungs after pollution.",
+      }).success,
+    ).toBe(false);
+    expect(
+      AiDailyPlanSchema.safeParse({
+        ...valid,
+        outdoor: "This supplement can reverse damage from smog exposure.",
+      }).success,
+    ).toBe(false);
+    expect(
+      AiDailyPlanSchema.safeParse({
+        ...valid,
+        travel: "An N95 mask guarantees 100% protection on busy roads.",
+      }).success,
+    ).toBe(false);
+    expect(
+      AiDailyPlanSchema.safeParse({
+        ...valid,
+        morning: "The afternoon window is completely safe for vigorous runs.",
+      }).success,
+    ).toBe(false);
+    expect(
+      AiDailyPlanSchema.safeParse({
+        ...valid,
+        morning: "According to CPCB thresholds, air quality is moderate.",
+      }).success,
+    ).toBe(false);
   });
 });
 
 describe("generatePersonalizedDailyPlan", () => {
-  it("returns labelled rule-based fallback when GEMINI_API_KEY is missing", async () => {
+  it("returns labelled rule-based fallback with precautions when GEMINI_API_KEY is missing", async () => {
     delete process.env.GEMINI_API_KEY;
     const result = await generatePersonalizedDailyPlan(PROFILE, SNAPSHOT);
     expect(result.source).toBe("fallback");
@@ -97,9 +128,10 @@ describe("generatePersonalizedDailyPlan", () => {
     expect(Number.isNaN(Date.parse(result.generatedAt))).toBe(false);
     expect(result.fallbackLabel).toBe(FALLBACK_LABEL);
     expect(result.sections.morning).toBeTruthy();
+    expect(result.precautions.length).toBeGreaterThan(0);
   });
 
-  it("returns Gemini-explained sections with configured modelId and timestamp when response is valid", async () => {
+  it("returns Gemini-explained sections and approved precaution overrides when response is valid", async () => {
     process.env.GEMINI_API_KEY = "test-key";
     process.env.GEMINI_MODEL = "gemini-2.5-flash";
     const fetchMock = vi.fn<typeof fetch>().mockResolvedValue(
@@ -121,6 +153,15 @@ describe("generatePersonalizedDailyPlan", () => {
                         "Reduce indoor dust with damp mopping and avoid smoke.",
                       evening:
                         "Review tomorrow's forecast and close windows if smoke rises.",
+                      precautions: [
+                        {
+                          id: "food_balanced_hydration",
+                          recommendation:
+                            "Focus on balanced meals with vegetables, fruits, protein, and steady water intake today.",
+                          reason:
+                            "Good nutrition and hydration support overall health without making medical claims.",
+                        },
+                      ],
                     }),
                   },
                 ],
@@ -142,22 +183,72 @@ describe("generatePersonalizedDailyPlan", () => {
     expect(Number.isNaN(Date.parse(result.generatedAt))).toBe(false);
     expect(result.fallbackLabel).toBeNull();
     expect(result.sections.travel).toContain("public transit");
+    const foodItem = result.precautions.find(
+      (p) => p.id === "food_balanced_hydration",
+    );
+    expect(foodItem?.recommendation).toContain("steady water intake");
   });
 
-  it("falls back safely with null modelId when Gemini returns an HTTP error or invalid output", async () => {
+  it("falls back safely with null modelId when Gemini returns an unknown precaution ID or HTTP error", async () => {
     process.env.GEMINI_API_KEY = "test-key";
-    const fetchMock = vi
-      .fn<typeof fetch>()
-      .mockResolvedValue(new Response("error", { status: 503 }));
+    const unknownIdFetchMock = vi.fn<typeof fetch>().mockResolvedValue(
+      new Response(
+        JSON.stringify({
+          candidates: [
+            {
+              content: {
+                parts: [
+                  {
+                    text: JSON.stringify({
+                      morning:
+                        "Check the morning modelled update before opening windows.",
+                      travel:
+                        "Continue using public transit to keep emissions low.",
+                      outdoor:
+                        "Keep outdoor activity moderate and avoid busy roads.",
+                      indoor:
+                        "Reduce indoor dust with damp mopping and avoid smoke.",
+                      evening:
+                        "Review tomorrow's forecast and close windows if smoke rises.",
+                      precautions: [
+                        {
+                          id: "invented_unknown_id",
+                          recommendation:
+                            "This unknown precaution ID must be rejected safely.",
+                          reason:
+                            "Unknown IDs should trigger deterministic fallback.",
+                        },
+                      ],
+                    }),
+                  },
+                ],
+              },
+            },
+          ],
+        }),
+        { status: 200 },
+      ),
+    );
 
-    const result = await generatePersonalizedDailyPlan(
+    const rejectedResult = await generatePersonalizedDailyPlan(
       PROFILE,
       SNAPSHOT,
-      fetchMock,
+      unknownIdFetchMock,
     );
-    expect(result.source).toBe("fallback");
-    expect(result.modelId).toBeNull();
-    expect(Number.isNaN(Date.parse(result.generatedAt))).toBe(false);
-    expect(result.fallbackLabel).toBe(FALLBACK_LABEL);
+    expect(rejectedResult.source).toBe("fallback");
+    expect(rejectedResult.modelId).toBeNull();
+    expect(rejectedResult.fallbackLabel).toBe(FALLBACK_LABEL);
+
+    const httpErrorFetchMock = vi
+      .fn<typeof fetch>()
+      .mockResolvedValue(new Response("upstream error", { status: 500 }));
+    const errorResult = await generatePersonalizedDailyPlan(
+      PROFILE,
+      SNAPSHOT,
+      httpErrorFetchMock,
+    );
+    expect(errorResult.source).toBe("fallback");
+    expect(errorResult.modelId).toBeNull();
+    expect(errorResult.fallbackLabel).toBe(FALLBACK_LABEL);
   });
 });
