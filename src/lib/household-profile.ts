@@ -78,7 +78,9 @@ function isFiniteNumber(value: unknown): value is number {
   return typeof value === "number" && Number.isFinite(value);
 }
 
-function isValidLocation(value: unknown): value is GeocodingLocation {
+export function isValidGeocodingLocation(
+  value: unknown,
+): value is GeocodingLocation {
   if (typeof value !== "object" || value === null) return false;
   const candidate = value as Record<string, unknown>;
   return (
@@ -94,6 +96,25 @@ function isValidLocation(value: unknown): value is GeocodingLocation {
   );
 }
 
+export function subscribeToProfileStorage(
+  onStoreChange: () => void,
+): () => void {
+  window.addEventListener("storage", onStoreChange);
+  return () => window.removeEventListener("storage", onStoreChange);
+}
+
+export function getClientProfileRaw(): string | null {
+  try {
+    return window.localStorage.getItem(STORAGE_KEYS.profile);
+  } catch {
+    return null;
+  }
+}
+
+export function getServerProfileRaw(): undefined {
+  return undefined;
+}
+
 export function parseStoredHouseholdProfile(
   raw: string | null,
 ): HouseholdProfile | null {
@@ -105,7 +126,7 @@ export function parseStoredHouseholdProfile(
     const data = parsed as Record<string, unknown>;
 
     if (data.version !== 1) return null;
-    if (!isValidLocation(data.city)) return null;
+    if (!isValidGeocodingLocation(data.city)) return null;
     if (
       !isFiniteNumber(data.householdSize) ||
       !Number.isInteger(data.householdSize) ||

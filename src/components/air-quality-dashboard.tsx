@@ -7,39 +7,16 @@ import {
   categorizeEuropeanAqi,
   categorizeUsAqi,
   formatLocationLabel,
+  formatMetric,
+  formatTimestamp,
   MODELLED_DATA_DISCLOSURE,
   OPEN_METEO_ATTRIBUTION,
+  type AirQualityApiResponse,
   type AirQualitySnapshot,
   type AqiCategory,
+  type GeocodeApiResponse,
   type GeocodingLocation,
 } from "@/lib/air-quality-types";
-
-type GeocodeApiResponse = {
-  locations?: GeocodingLocation[];
-  error?: string;
-};
-
-type AirQualityApiResponse = AirQualitySnapshot & {
-  error?: string;
-};
-
-function formatMetric(value: number | null, unit?: string): string {
-  if (value === null) return "Unavailable";
-  const rounded = Number.isInteger(value) ? String(value) : value.toFixed(1);
-  return unit ? `${rounded} ${unit}` : rounded;
-}
-
-function formatTimestamp(isoOrLocal: string | null): string {
-  if (!isoOrLocal) return "Unavailable";
-  const parsed = new Date(isoOrLocal);
-  if (Number.isNaN(parsed.getTime())) {
-    return isoOrLocal;
-  }
-  return parsed.toLocaleString(undefined, {
-    dateStyle: "medium",
-    timeStyle: "short",
-  });
-}
 
 function toneBadgeClasses(tone: AqiCategory["tone"]): string {
   switch (tone) {

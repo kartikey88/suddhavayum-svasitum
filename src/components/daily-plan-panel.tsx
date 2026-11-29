@@ -12,12 +12,14 @@ import type {
 import {
   COMMUTE_LABELS,
   COOKING_METHOD_LABELS,
+  getClientProfileRaw,
+  getServerProfileRaw,
   OUTDOOR_ACTIVITY_LABELS,
   parseStoredHouseholdProfile,
+  subscribeToProfileStorage,
   VENTILATION_LABELS,
 } from "@/lib/household-profile";
 import { ROUTES } from "@/lib/site";
-import { STORAGE_KEYS } from "@/lib/storage";
 
 type DailyPlanApiResponse = Omit<
   DailyPlanResult,
@@ -81,26 +83,9 @@ const SECTION_META: Array<{
   { key: "evening", label: "Evening" },
 ];
 
-function subscribeToStorage(onStoreChange: () => void): () => void {
-  window.addEventListener("storage", onStoreChange);
-  return () => window.removeEventListener("storage", onStoreChange);
-}
-
-function getClientProfileRaw(): string | null {
-  try {
-    return window.localStorage.getItem(STORAGE_KEYS.profile);
-  } catch {
-    return null;
-  }
-}
-
-function getServerProfileRaw(): undefined {
-  return undefined;
-}
-
 export function DailyPlanPanel() {
   const rawProfile = useSyncExternalStore<string | null | undefined>(
-    subscribeToStorage,
+    subscribeToProfileStorage,
     getClientProfileRaw,
     getServerProfileRaw,
   );

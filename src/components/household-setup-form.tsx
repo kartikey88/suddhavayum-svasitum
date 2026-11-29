@@ -12,6 +12,8 @@ import { Card } from "@/components/card";
 import { StatusMessage } from "@/components/status-message";
 import {
   formatLocationLabel,
+  getPreferredCountryHint,
+  type GeocodeApiResponse,
   type GeocodingLocation,
 } from "@/lib/air-quality-types";
 import {
@@ -20,10 +22,13 @@ import {
   COOKING_METHODS,
   COOKING_METHOD_LABELS,
   deleteAllAppOwnedData,
+  getClientProfileRaw,
+  getServerProfileRaw,
   OUTDOOR_ACTIVITIES,
   OUTDOOR_ACTIVITY_LABELS,
   parseStoredHouseholdProfile,
   saveHouseholdProfile,
+  subscribeToProfileStorage,
   VENTILATION_HABITS,
   VENTILATION_LABELS,
   type CommuteType,
@@ -32,37 +37,6 @@ import {
   type OutdoorActivity,
   type VentilationHabit,
 } from "@/lib/household-profile";
-import { STORAGE_KEYS } from "@/lib/storage";
-
-type GeocodeApiResponse = {
-  locations?: GeocodingLocation[];
-  error?: string;
-};
-
-function subscribeToStorage(onStoreChange: () => void): () => void {
-  window.addEventListener("storage", onStoreChange);
-  return () => window.removeEventListener("storage", onStoreChange);
-}
-
-function getClientProfileRaw(): string | null {
-  try {
-    return window.localStorage.getItem(STORAGE_KEYS.profile);
-  } catch {
-    return null;
-  }
-}
-
-function getServerProfileRaw(): undefined {
-  return undefined;
-}
-
-function getPreferredCountryHint(): string | undefined {
-  if (typeof navigator === "undefined" || !navigator.language) {
-    return undefined;
-  }
-  const match = navigator.language.match(/[-_]([A-Za-z]{2})$/);
-  return match?.[1]?.toUpperCase();
-}
 
 function formatRegionAndCountry(location: GeocodingLocation): string {
   return [location.admin1, location.country].filter(Boolean).join(", ");
@@ -70,7 +44,7 @@ function formatRegionAndCountry(location: GeocodingLocation): string {
 
 export function HouseholdSetupForm() {
   const rawProfile = useSyncExternalStore<string | null | undefined>(
-    subscribeToStorage,
+    subscribeToProfileStorage,
     getClientProfileRaw,
     getServerProfileRaw,
   );

@@ -9,6 +9,7 @@ export const STORAGE_KEYS = {
   theme: `${STORAGE_NAMESPACE}.theme.v1`,
   profile: `${STORAGE_NAMESPACE}.profile.v1`,
   impact: `${STORAGE_NAMESPACE}.impact.v1`,
+  homeCity: `${STORAGE_NAMESPACE}.homeCity.v1`,
 } as const;
 
 export function isAppOwnedStorageKey(key: string): boolean {

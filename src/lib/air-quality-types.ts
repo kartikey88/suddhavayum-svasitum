@@ -309,3 +309,38 @@ export function categorizeEuropeanAqi(value: number): AqiCategory {
     description: "101+ on the European AQI scale",
   };
 }
+
+export type GeocodeApiResponse = {
+  locations?: GeocodingLocation[];
+  error?: string;
+};
+
+export type AirQualityApiResponse = AirQualitySnapshot & {
+  error?: string;
+};
+
+export function formatMetric(value: number | null, unit?: string): string {
+  if (value === null) return "Unavailable";
+  const rounded = Number.isInteger(value) ? String(value) : value.toFixed(1);
+  return unit ? `${rounded} ${unit}` : rounded;
+}
+
+export function formatTimestamp(isoOrLocal: string | null): string {
+  if (!isoOrLocal) return "Unavailable";
+  const parsed = new Date(isoOrLocal);
+  if (Number.isNaN(parsed.getTime())) {
+    return isoOrLocal;
+  }
+  return parsed.toLocaleString(undefined, {
+    dateStyle: "medium",
+    timeStyle: "short",
+  });
+}
+
+export function getPreferredCountryHint(): string | undefined {
+  if (typeof navigator === "undefined" || !navigator.language) {
+    return undefined;
+  }
+  const match = navigator.language.match(/[-_]([A-Za-z]{2})$/);
+  return match?.[1]?.toUpperCase();
+}

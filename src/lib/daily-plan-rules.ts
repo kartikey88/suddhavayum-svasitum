@@ -253,29 +253,12 @@ function isVeryHighPollution(
   return false;
 }
 
-export function buildDeterministicPlan(
+function buildTimeSections(
   profile: HouseholdProfile,
-  snapshot: AirQualitySnapshot,
-  nowMs: number = Date.now(),
-): {
-  riskTier: AirRiskTier;
-  aqiSystem: AqiSystemUsed;
-  dataStatus: DataFreshnessStatus;
-  approvedActionIds: string[];
-  sections: DailyPlanSections;
-  precautions: PrecautionItem[];
-} {
-  const riskTier = determineAirRiskTier(snapshot);
-  const aqiSystem = detectAqiSystem(snapshot);
-  const dataStatus = assessDataFreshness(snapshot, nowMs);
-  const sensitiveHousehold = profile.hasChildren || profile.hasElderly;
-  const veryHigh = isVeryHighPollution(snapshot, aqiSystem);
-  const lowerWindow = findMeaningfulLowerWindow(snapshot, aqiSystem);
-  const pollutantContext = buildPollutantContext(snapshot);
-  const cityLabel = profile.city.name;
-  const approvedActionIds: string[] = [];
-
-  // Morning
+  riskTier: AirRiskTier,
+  sensitiveHousehold: boolean,
+  approvedActionIds: string[],
+): DailyPlanSections {
   let morning: string;
   if (riskTier === "high") {
     approvedActionIds.push("keep_windows_closed_peak");
@@ -291,7 +274,6 @@ export function buildDeterministicPlan(
       "Check the latest modelled AQI and particulate update before opening windows, and keep morning routines low-dust indoors.";
   }
 
-  // Travel
   let travel: string;
   if (profile.commuteType === "walk_cycle") {
     approvedActionIds.push(
@@ -311,7 +293,6 @@ export function buildDeterministicPlan(
       "Continue using lower-emission travel (public transit, carpool, or working from home) and avoid peak roadside congestion when possible.";
   }
 
-  // Outdoor activities
   let outdoor: string;
   if (riskTier === "high") {
     approvedActionIds.push("move_exercise_indoors");
@@ -333,7 +314,6 @@ export function buildDeterministicPlan(
       "Provider AQI is currently unavailable. Keep outdoor exertion moderate until current AQI estimates are available.";
   }
 
-  // Indoor activities
   let indoor: string;
   if (profile.cookingMethod === "solid_fuel_biomass") {
     approvedActionIds.push("ventilate_cooking_smoke");
@@ -349,7 +329,6 @@ export function buildDeterministicPlan(
       "Keep indoor air cleaner by damp-mopping instead of dry sweeping and avoiding indoor smoke from incense, candles, or tobacco.";
   }
 
-  // Evening
   let evening: string;
   if (riskTier === "high" || profile.ventilationHabit === "keep_closed") {
     approvedActionIds.push("evening_indoor_rest");
@@ -361,10 +340,35 @@ export function buildDeterministicPlan(
       "Plan tomorrow's commute and outdoor schedule using the latest modelled forecast, and close windows if evening traffic or smoke increases.";
   }
 
-  // Structured Today's Precautions
+  return { morning, travel, outdoor, indoor, evening };
+}
+
+type PrecautionContext = {
+  profile: HouseholdProfile;
+  riskTier: AirRiskTier;
+  aqiSystem: AqiSystemUsed;
+  dataStatus: DataFreshnessStatus;
+  veryHigh: boolean;
+  lowerWindow: LowerPollutionWindow | null;
+  pollutantContext: string;
+};
+
+function buildPrecautions(
+  ctx: PrecautionContext,
+  approvedActionIds: string[],
+): PrecautionItem[] {
+  const {
+    profile,
+    riskTier,
+    aqiSystem,
+    dataStatus,
+    veryHigh,
+    lowerWindow,
+    pollutantContext,
+  } = ctx;
+  const cityLabel = profile.city.name;
   const precautions: PrecautionItem[] = [];
 
-  // 1. Outdoor Safety
   if (riskTier === "high") {
     approvedActionIds.push("precaution_reduce_unnecessary_outdoor");
     precautions.push({
@@ -435,7 +439,6 @@ export function buildDeterministicPlan(
     });
   }
 
-  // 2. Exercise & Activity
   if (riskTier === "high") {
     approvedActionIds.push("precaution_indoor_gentle_activity");
     precautions.push({
@@ -473,7 +476,6 @@ export function buildDeterministicPlan(
     });
   }
 
-  // 3. Mask & Protection
   if (riskTier === "high" || riskTier === "unknown") {
     approvedActionIds.push("precaution_n95_ffp2_respirator");
     precautions.push({
@@ -500,7 +502,6 @@ export function buildDeterministicPlan(
     });
   }
 
-  // 4. Food & Hydration
   approvedActionIds.push("precaution_balanced_nutrition_hydration");
   precautions.push({
     id: "food_balanced_hydration",
@@ -524,7 +525,6 @@ export function buildDeterministicPlan(
       "Eliminating indoor combustion smoke prevents adding concentrated particles to indoor air.",
   });
 
-  // 5. Family Precautions
   if (profile.hasChildren) {
     approvedActionIds.push("precaution_children_protection");
     precautions.push({
@@ -563,18 +563,52 @@ export function buildDeterministicPlan(
     });
   }
 
+  return precautions;
+}
+
+export function buildDeterministicPlan(
+  profile: HouseholdProfile,
+  snapshot: AirQualitySnapshot,
+  nowMs: number = Date.now(),
+): {
+  riskTier: AirRiskTier;
+  aqiSystem: AqiSystemUsed;
+  dataStatus: DataFreshnessStatus;
+  approvedActionIds: string[];
+  sections: DailyPlanSections;
+  precautions: PrecautionItem[];
+} {
+  const riskTier = determineAirRiskTier(snapshot);
+  const aqiSystem = detectAqiSystem(snapshot);
+  const dataStatus = assessDataFreshness(snapshot, nowMs);
+  const sensitiveHousehold = profile.hasChildren || profile.hasElderly;
+  const approvedActionIds: string[] = [];
+
+  const sections = buildTimeSections(
+    profile,
+    riskTier,
+    sensitiveHousehold,
+    approvedActionIds,
+  );
+  const precautions = buildPrecautions(
+    {
+      profile,
+      riskTier,
+      aqiSystem,
+      dataStatus,
+      veryHigh: isVeryHighPollution(snapshot, aqiSystem),
+      lowerWindow: findMeaningfulLowerWindow(snapshot, aqiSystem),
+      pollutantContext: buildPollutantContext(snapshot),
+    },
+    approvedActionIds,
+  );
+
   return {
     riskTier,
     aqiSystem,
     dataStatus,
     approvedActionIds,
-    sections: {
-      morning,
-      travel,
-      outdoor,
-      indoor,
-      evening,
-    },
+    sections,
     precautions,
   };
 }

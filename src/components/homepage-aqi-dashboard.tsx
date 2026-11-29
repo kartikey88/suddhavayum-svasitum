@@ -15,27 +15,28 @@ import { StatusMessage } from "@/components/status-message";
 import {
   describeCamsDomainSelection,
   formatLocationLabel,
+  formatMetric,
+  formatTimestamp,
+  getPreferredCountryHint,
   MODELLED_DATA_DISCLOSURE,
   OPEN_METEO_ATTRIBUTION,
   resolveAqiVisual,
+  type AirQualityApiResponse,
   type AirQualitySnapshot,
+  type GeocodeApiResponse,
   type GeocodingLocation,
 } from "@/lib/air-quality-types";
 import { buildHourlyAqiSummary, type HourlyBar } from "@/lib/hourly-chart";
-import { parseStoredHouseholdProfile } from "@/lib/household-profile";
+import {
+  getClientProfileRaw,
+  getServerProfileRaw,
+  isValidGeocodingLocation,
+  parseStoredHouseholdProfile,
+  subscribeToProfileStorage,
+} from "@/lib/household-profile";
 import { ROUTES } from "@/lib/site";
 import { STORAGE_KEYS } from "@/lib/storage";
 
-type GeocodeApiResponse = {
-  locations?: GeocodingLocation[];
-  error?: string;
-};
-
-type AirQualityApiResponse = AirQualitySnapshot & {
-  error?: string;
-};
-
-const SESSION_CITY_KEY = "suddhavayum.homeCity.v1";
 const SESSION_CITY_EVENT = "suddhavayum-home-city-change";
 
 function subscribeToSessionCity(onStoreChange: () => void): () => void {
@@ -45,7 +46,7 @@ function subscribeToSessionCity(onStoreChange: () => void): () => void {
 
 function getClientSessionCityRaw(): string | null {
   try {
-    return window.sessionStorage.getItem(SESSION_CITY_KEY);
+    return window.sessionStorage.getItem(STORAGE_KEYS.homeCity);
   } catch {
     return null;
   }
@@ -61,17 +62,7 @@ function parseSessionCity(
   if (!raw) return null;
   try {
     const parsed: unknown = JSON.parse(raw);
-    if (
-      typeof parsed === "object" &&
-      parsed !== null &&
-      typeof (parsed as GeocodingLocation).id === "number" &&
-      typeof (parsed as GeocodingLocation).name === "string" &&
-      typeof (parsed as GeocodingLocation).latitude === "number" &&
-      typeof (parsed as GeocodingLocation).longitude === "number"
-    ) {
-      return parsed as GeocodingLocation;
-    }
-    return null;
+    return isValidGeocodingLocation(parsed) ? parsed : null;
   } catch {
     return null;
   }
@@ -80,7 +71,10 @@ function parseSessionCity(
 function writeSessionCity(location: GeocodingLocation): void {
   if (typeof window === "undefined") return;
   try {
-    window.sessionStorage.setItem(SESSION_CITY_KEY, JSON.stringify(location));
+    window.sessionStorage.setItem(
+      STORAGE_KEYS.homeCity,
+      JSON.stringify(location),
+    );
     window.dispatchEvent(new Event(SESSION_CITY_EVENT));
   } catch {
     // Ignore sessionStorage errors when blocked.
@@ -97,42 +91,9 @@ const DOCUMENTED_FALLBACK_CITY: GeocodingLocation = {
   timezone: "Asia/Kolkata",
 };
 
-function subscribeToStorage(onStoreChange: () => void): () => void {
-  window.addEventListener("storage", onStoreChange);
-  return () => window.removeEventListener("storage", onStoreChange);
-}
-
-function getClientProfileRaw(): string | null {
-  try {
-    return window.localStorage.getItem(STORAGE_KEYS.profile);
-  } catch {
-    return null;
-  }
-}
-
-function getServerProfileRaw(): undefined {
-  return undefined;
-}
-
-function formatTimestamp(isoOrLocal: string | null): string {
-  if (!isoOrLocal) return "Unavailable";
-  const parsed = new Date(isoOrLocal);
-  if (Number.isNaN(parsed.getTime())) return isoOrLocal;
-  return parsed.toLocaleString(undefined, {
-    dateStyle: "medium",
-    timeStyle: "short",
-  });
-}
-
-function formatMetric(value: number | null, unit: string): string {
-  if (value === null) return "Unavailable";
-  const rounded = Number.isInteger(value) ? String(value) : value.toFixed(1);
-  return `${rounded} ${unit}`;
-}
-
 export function HomepageAqiDashboard() {
   const rawProfile = useSyncExternalStore<string | null | undefined>(
-    subscribeToStorage,
+    subscribeToProfileStorage,
     getClientProfileRaw,
     getServerProfileRaw,
   );
@@ -302,12 +263,9 @@ export function HomepageAqiDashboard() {
 
     try {
       const params = new URLSearchParams({ q: trimmed });
-      const langMatch =
-        typeof navigator !== "undefined" && navigator.language
-          ? navigator.language.match(/[-_]([A-Za-z]{2})$/)
-          : null;
-      if (langMatch?.[1]) {
-        params.set("country", langMatch[1].toUpperCase());
+      const countryHint = getPreferredCountryHint();
+      if (countryHint) {
+        params.set("country", countryHint);
       }
 
       const response = await fetch(`/api/geocode?${params.toString()}`, {
