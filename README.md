@@ -13,13 +13,13 @@ All four core application features are implemented:
 
 ## Routes
 
-| Route     | Purpose                                              |
-| --------- | ---------------------------------------------------- |
-| `/`       | Landing page and navigation to the four features     |
-| `/setup`  | Household onboarding and browser data deletion       |
-| `/today`  | Modelled air-quality dashboard and daily plan        |
-| `/impact` | Estimated CO₂e (transport) & CO₂ (electricity) log   |
-| `/about`  | Methodology, sources, privacy, and limitations notes |
+| Route     | Purpose                                                     |
+| --------- | ----------------------------------------------------------- |
+| `/`       | Modelled air-quality overview, hourly chart, and navigation |
+| `/setup`  | Household onboarding and browser data deletion              |
+| `/today`  | Modelled air-quality dashboard and daily plan               |
+| `/impact` | Estimated CO₂e (transport) & CO₂ (electricity) log          |
+| `/about`  | Methodology, sources, privacy, and limitations notes        |
 
 ## Tech stack & architecture
 
@@ -27,7 +27,7 @@ All four core application features are implemented:
 - **Architecture:**
   - `src/app/` — Server Components by default, metadata, error/not-found boundaries, and Route Handlers under `src/app/api/` (`/api/geocode`, `/api/air-quality`, `/api/daily-plan`, `/api/csp-report`).
   - `src/components/` — Accessible UI primitives and `"use client"` interactive islands only where browser state or events are required.
-  - `src/lib/` — Pure, typed domain logic (`daily-plan-rules.ts`, `gemini.ts`, `open-meteo.ts`, `impact-factors.ts`, `impact-calculator.ts`, `household-profile.ts`, `rate-limit.ts`, `origin.ts`, `csp.ts`, `logger.ts`, `storage.ts`).
+  - `src/lib/` — Pure, typed domain logic (`air-quality-types.ts`, `hourly-chart.ts`, `daily-plan-rules.ts`, `gemini.ts`, `open-meteo.ts`, `impact-factors.ts`, `impact-calculator.ts`, `household-profile.ts`, `rate-limit.ts`, `origin.ts`, `csp.ts`, `logger.ts`, `storage.ts`).
   - `src/proxy.ts` — Next.js 16 request proxy generating a per-request CSP nonce (`strict-dynamic`, no `unsafe-inline` in production), `report-uri /api/csp-report`, and `Cache-Control: no-store`.
   - `next.config.ts` — Security response headers (`X-Content-Type-Options`, `X-Frame-Options`, `Referrer-Policy`, `Permissions-Policy`, `COOP`, `CORP`, `HSTS` in production) and `poweredByHeader: false`.
 
